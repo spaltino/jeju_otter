@@ -222,16 +222,55 @@ function godLines(S) {
 }
 function josa(n, a, b) { const c = n.charCodeAt(n.length - 1) - 0xAC00; return n + ((c >= 0 && c % 28 !== 0) ? a : b); }
 
-// ================== 사운드 (효과음 + 장면별 적응형 BGM) ==================
-let AC = null, soundOn = true, bgmBus = null, bgmNoise = null;
+// ================== 사운드 (효과음 + 리버브 기반 부드러운 장면별 BGM) ==================
+let AC = null, soundOn = true, bgmBus = null, bgmDry = null, bgmWet = null, bgmNoise = null;
+function makeHallIR(ac, sec, decay) {
+  const sr = ac.sampleRate, len = Math.floor(sr * sec);
+  const buf = ac.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const env = Math.pow(1 - i / len, decay);
+      const n = (Math.random() * 2 - 1) * env;
+      lp = lp * 0.72 + n * 0.28;   // 따뜻한 홀 잔향 (고음 거칠기 제거)
+      d[i] = lp * 0.65;
+    }
+  }
+  return buf;
+}
 function initBgmBus() {
   if (!AC || bgmBus) return;
   bgmBus = AC.createGain();
-  bgmBus.gain.setValueAtTime(soundOn ? 0.44 : 0.0001, AC.currentTime);
-  const lp = AC.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3400, AC.currentTime); lp.Q.setValueAtTime(0.6, AC.currentTime);
-  bgmBus.connect(lp); lp.connect(AC.destination);
-  // 퍼커션용 짧은 화이트노이즈 버퍼
+  bgmBus.gain.setValueAtTime(soundOn ? 0.52 : 0.0001, AC.currentTime);
+
+  // 따뜻한 마스터 톤 셰이핑 + 컴프레서 + 스테레오 홀 리버브 + 은은한 에코
+  const masterLP = AC.createBiquadFilter();
+  masterLP.type = 'lowpass'; masterLP.frequency.setValueAtTime(2600, AC.currentTime); masterLP.Q.setValueAtTime(0.5, AC.currentTime);
+
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.setValueAtTime(-16, AC.currentTime); comp.knee.setValueAtTime(18, AC.currentTime);
+  comp.ratio.setValueAtTime(4, AC.currentTime); comp.attack.setValueAtTime(0.015, AC.currentTime); comp.release.setValueAtTime(0.25, AC.currentTime);
+
+  bgmDry = AC.createGain(); bgmDry.gain.setValueAtTime(0.62, AC.currentTime);
+  bgmWet = AC.createGain(); bgmWet.gain.setValueAtTime(0.46, AC.currentTime);
+
+  const conv = AC.createConvolver();
+  conv.buffer = makeHallIR(AC, 2.3, 2.6);
+
+  // 은은한 스테레오 에코(딜레이)
+  const del = AC.createDelay(1.0); del.delayTime.setValueAtTime(0.32, AC.currentTime);
+  const delLP = AC.createBiquadFilter(); delLP.type = 'lowpass'; delLP.frequency.setValueAtTime(1400, AC.currentTime);
+  const delFB = AC.createGain(); delFB.gain.setValueAtTime(0.22, AC.currentTime);
+  const delSend = AC.createGain(); delSend.gain.setValueAtTime(0.18, AC.currentTime);
+
+  bgmBus.connect(masterLP);
+  masterLP.connect(bgmDry); bgmDry.connect(comp);
+  masterLP.connect(conv); conv.connect(bgmWet); bgmWet.connect(comp);
+  masterLP.connect(delSend); delSend.connect(del); del.connect(delLP); delLP.connect(comp); delLP.connect(delFB); delFB.connect(del);
+  comp.connect(AC.destination);
+
+  // 부드러운 브러시 퍼커션용 노이즈 버퍼
   const len = Math.floor(AC.sampleRate * 0.25);
   bgmNoise = AC.createBuffer(1, len, AC.sampleRate);
   const data = bgmNoise.getChannelData(0);
@@ -251,7 +290,7 @@ function setSound(on) {
   if (AC && bgmBus) {
     const t = AC.currentTime;
     bgmBus.gain.cancelScheduledValues(t);
-    bgmBus.gain.setTargetAtTime(soundOn ? (paused ? 0.16 : 0.44) : 0.0001, t, 0.08);
+    bgmBus.gain.setTargetAtTime(soundOn ? (paused ? 0.18 : 0.52) : 0.0001, t, 0.1);
   }
 }
 function toggleSound() { ensureAudio(); setSound(!soundOn); if (soundOn) sfx('ui'); }
@@ -283,243 +322,360 @@ function sfx(k) {
   }
 }
 
-// ---------- 장면·스테이지별 적응형 BGM 엔진 ----------
+// ---------- 부드럽고 풍부한 장면·스테이지별 적응형 BGM 엔진 ----------
 function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
 function bgmVoice(inst, midi, t, dur, vol) {
   if (!AC || !bgmBus || !midi) return;
   const f = mtof(midi);
   if (inst === 'pad') {
-    [-4, 4].forEach(det => {
+    // 벨벳 오케스트라 패드: 천천히 피어올라 화음이 자연스럽게 녹아듦
+    [-5, 5].forEach(det => {
       const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.detune.setValueAtTime(det, t);
-      fl.type = 'lowpass'; fl.frequency.setValueAtTime(950, t);
+      fl.type = 'lowpass'; fl.frequency.setValueAtTime(680, t);
+      const atk = Math.min(0.65, dur * 0.42), rel = 0.75;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol * 0.55, t + Math.min(0.35, dur * 0.35));
-      g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.18);
+      g.gain.linearRampToValueAtTime(vol * 0.46, t + atk);
+      g.gain.setValueAtTime(vol * 0.4, t + Math.max(atk, dur * 0.85));
+      g.gain.exponentialRampToValueAtTime(0.0006, t + dur + rel);
       o.connect(fl); fl.connect(g); g.connect(bgmBus);
-      o.start(t); o.stop(t + dur + 0.22);
+      o.start(t); o.stop(t + dur + rel + 0.05);
     });
-  } else if (inst === 'pluck') {
-    const o = AC.createOscillator(), o2 = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  } else if (inst === 'epiano') {
+    // 따뜻한 일렉 피아노(로즈풍): 부드러운 어택 + 자연스러운 여운
+    const o1 = AC.createOscillator(), o2 = AC.createOscillator(), g1 = AC.createGain(), g2 = AC.createGain();
+    o1.type = 'sine'; o1.frequency.setValueAtTime(f, t);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t);
+    const tail = Math.max(0.55, dur * 1.45);
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.linearRampToValueAtTime(vol, t + 0.022);
+    g1.gain.exponentialRampToValueAtTime(vol * 0.45, t + Math.min(0.28, tail * 0.4));
+    g1.gain.exponentialRampToValueAtTime(0.0007, t + tail);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.linearRampToValueAtTime(vol * 0.2, t + 0.012);
+    g2.gain.exponentialRampToValueAtTime(0.0006, t + Math.min(0.32, tail * 0.45));
+    o1.connect(g1); g1.connect(bgmBus); o2.connect(g2); g2.connect(bgmBus);
+    o1.start(t); o2.start(t); o1.stop(t + tail + 0.04); o2.stop(t + tail + 0.04);
+  } else if (inst === 'harp') {
+    // 맑고 부드러운 하프·가야금 반주
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(), g2 = AC.createGain();
     o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
     o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t);
-    fl.type = 'lowpass'; fl.frequency.setValueAtTime(2800, t); fl.frequency.exponentialRampToValueAtTime(750, t + Math.min(0.45, dur));
+    const tail = Math.max(0.7, dur * 1.7);
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(1900, t); fl.frequency.exponentialRampToValueAtTime(620, t + tail);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.22, dur));
-    const g2 = AC.createGain(); g2.gain.setValueAtTime(0.24, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.016);
+    g.gain.exponentialRampToValueAtTime(0.0007, t + tail);
+    g2.gain.setValueAtTime(0.16, t);
     o.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g); g.connect(bgmBus);
-    o.start(t); o2.start(t); o.stop(t + Math.max(0.26, dur) + 0.04); o2.stop(t + Math.max(0.26, dur) + 0.04);
-  } else if (inst === 'bell') {
-    [1, 2.0, 3.01].forEach((mul, idx) => {
+    o.start(t); o2.start(t); o.stop(t + tail + 0.04); o2.stop(t + tail + 0.04);
+  } else if (inst === 'flute') {
+    // 숨결처럼 노래하는 부드러운 플루트·대금 리드 (미세 비브라토 + 레가토)
+    const o = AC.createOscillator(), lfo = AC.createOscillator(), lfoG = AC.createGain(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+    lfo.type = 'sine'; lfo.frequency.setValueAtTime(4.8, t);
+    lfoG.gain.setValueAtTime(0, t); lfoG.gain.linearRampToValueAtTime(f * 0.0045, t + Math.min(0.28, dur * 0.5));
+    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(1800, t);
+    const atk = Math.min(0.09, dur * 0.28), rel = 0.24;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + atk);
+    g.gain.setValueAtTime(vol * 0.82, t + Math.max(atk, dur * 0.82));
+    g.gain.exponentialRampToValueAtTime(0.0007, t + dur + rel);
+    o.connect(fl); fl.connect(g); g.connect(bgmBus);
+    o.start(t); lfo.start(t); o.stop(t + dur + rel + 0.04); lfo.stop(t + dur + rel + 0.04);
+  } else if (inst === 'strings') {
+    // 웅장하고 서정적인 현악 선율 (부드러운 활 어택)
+    [-6, 6].forEach(det => {
+      const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.detune.setValueAtTime(det, t);
+      fl.type = 'lowpass'; fl.frequency.setValueAtTime(1150, t);
+      const atk = Math.min(0.18, dur * 0.35), rel = 0.35;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * 0.58, t + atk);
+      g.gain.setValueAtTime(vol * 0.5, t + Math.max(atk, dur * 0.85));
+      g.gain.exponentialRampToValueAtTime(0.0007, t + dur + rel);
+      o.connect(fl); fl.connect(g); g.connect(bgmBus);
+      o.start(t); o.stop(t + dur + rel + 0.05);
+    });
+  } else if (inst === 'celesta') {
+    // 맑고 몽환적인 첼레스타·오르골
+    [1, 2.0].forEach((mul, idx) => {
       const o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f * mul, t);
-      const v = vol * [0.8, 0.25, 0.1][idx];
+      const v = vol * (idx ? 0.16 : 0.85), tail = Math.max(0.85, dur * (idx ? 0.9 : 1.7));
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(v, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0006, t + dur * [1.1, 0.6, 0.35][idx]);
-      o.connect(g); g.connect(bgmBus);
-      o.start(t); o.stop(t + dur * 1.15);
+      g.gain.linearRampToValueAtTime(v, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + tail);
+      o.connect(g); g.connect(bgmBus); o.start(t); o.stop(t + tail + 0.04);
     });
-  } else if (inst === 'lead') {
-    const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
-    fl.type = 'lowpass'; fl.frequency.setValueAtTime(2100, t); fl.frequency.exponentialRampToValueAtTime(980, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.015);
-    g.gain.setValueAtTime(vol * 0.72, t + dur * 0.65);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.04);
-    o.connect(fl); fl.connect(g); g.connect(bgmBus);
-    o.start(t); o.stop(t + dur + 0.06);
   } else if (inst === 'bass') {
+    // 둥글고 포근한 딥 베이스 (둔탁한 퍽퍽 소리 제거)
     const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
-    fl.type = 'lowpass'; fl.frequency.setValueAtTime(520, t);
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(340, t);
+    const tail = Math.max(0.45, dur * 1.15);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.05);
+    g.gain.linearRampToValueAtTime(vol, t + 0.032);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + tail);
     o.connect(fl); fl.connect(g); g.connect(bgmBus);
-    o.start(t); o.stop(t + dur + 0.07);
+    o.start(t); o.stop(t + tail + 0.04);
   }
 }
 
 function bgmPerc(ch, t, vol) {
   if (!AC || !bgmBus) return;
-  if (ch === 'K' || ch === 'T') {
+  if (ch === 'B' || ch === 'T') {
+    // 부드러운 어쿠스틱 킥(B) / 울림 있는 대북(T)
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = 'sine';
-    const f0 = ch === 'T' ? 98 : 138, f1 = ch === 'T' ? 44 : 42, d = ch === 'T' ? 0.34 : 0.16;
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
-    g.gain.setValueAtTime(vol * (ch === 'T' ? 1.15 : 1.0), t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    o.connect(g); g.connect(bgmBus); o.start(t); o.stop(t + d + 0.02);
-  }
-  if ((ch === 'S' || ch === 'H' || ch === 'T') && bgmNoise) {
+    const isT = ch === 'T';
+    o.frequency.setValueAtTime(isT ? 86 : 96, t);
+    o.frequency.exponentialRampToValueAtTime(isT ? 42 : 48, t + (isT ? 0.36 : 0.14));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * (isT ? 0.65 : 0.48), t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + (isT ? 0.42 : 0.18));
+    o.connect(g); g.connect(bgmBus); o.start(t); o.stop(t + (isT ? 0.45 : 0.2));
+  } else if (ch === 'W') {
+    // 가벼운 우드탭(장구 변죽 느낌, 거친 스네어 제거)
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(280, t + 0.045);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.22, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
+    o.connect(g); g.connect(bgmBus); o.start(t); o.stop(t + 0.07);
+  } else if (ch === 'C' && bgmNoise) {
+    // 부드러운 브러시 셰이커 (파도/바람결 질감)
     const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
-    s.buffer = bgmNoise;
-    fl.type = ch === 'H' ? 'highpass' : ch === 'T' ? 'lowpass' : 'bandpass';
-    fl.frequency.setValueAtTime(ch === 'H' ? 5200 : ch === 'T' ? 360 : 1700, t);
-    const d = ch === 'H' ? 0.045 : ch === 'T' ? 0.18 : 0.11;
-    const v = ch === 'H' ? vol * 0.25 : ch === 'T' ? vol * 0.32 : vol * 0.45;
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    s.connect(fl); fl.connect(g); g.connect(bgmBus); s.start(t); s.stop(t + d + 0.02);
+    s.buffer = bgmNoise; fl.type = 'bandpass'; fl.frequency.setValueAtTime(3400, t); fl.Q.setValueAtTime(1.2, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.11, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.065);
+    s.connect(fl); fl.connect(g); g.connect(bgmBus); s.start(t); s.stop(t + 0.08);
   }
 }
 
+// 64스텝(4마디 A-B 구성): 코드 진행 + 자동 아르페지오(harp) + 노래하는 레가토 주선율
 const BGM_TRACKS = {
-  // 타이틀 & 캐릭터 선택: 밝고 설레는 제주 바다 모험의 서막
+  // 타이틀 & 캐릭터 선택: 지브리/제주 바닷가처럼 포근하고 설레는 모험 서막
   title: {
-    bpm: 114, inst: 'pluck', vol: 0.17,
-    mel: [65,0,69,72, 74,0,72,69, 67,0,69,72, 65,0,0,0, 72,0,74,77, 76,0,74,72, 69,0,72,67, 65,0,0,0],
-    bas: [41,0,0,41, 46,0,0,46, 48,0,0,48, 41,0,48,0, 41,0,0,41, 46,0,0,46, 43,0,48,0, 41,0,0,0],
-    pad: [[53,57,60],null,null,null, [58,62,65],null,null,null, [55,60,64],null,null,null, [53,57,60],null,null,null,
-          [53,57,60],null,null,null, [58,62,65],null,null,null, [55,58,62],null,null,null, [53,57,60],null,null,null],
-    drm: 'K.H.S.H.K.H.S.H.K.H.S.H.K.H.S..H'
+    bpm: 102, inst: 'flute', arp: 'epiano', vol: 0.14,
+    chords: [[53,57,60],[57,60,64],[58,62,65],[55,60,64], [53,57,60],[50,53,57],[58,62,65],[55,58,62]],
+    arpPat: [0,2,1,2, 0,2,1,2],
+    mel: [
+      69,0,0,72, 74,0,72,69, 67,0,0,69, 72,0,0,0,
+      74,0,0,76, 77,0,74,72, 69,0,72,0, 67,0,0,0,
+      69,0,0,72, 77,0,76,74, 72,0,0,69, 65,0,0,0,
+      67,0,69,72, 74,0,72,69, 67,0,0,65, 65,0,0,0
+    ],
+    drm: 'B...C...W...C...B...C...W...C...B...C...W...C...B...C...W.C.C...'
   },
-  // 제주도 지도: 평화롭고 따뜻한 제주 탐험 5음계 테마
+  // 제주도 지도: 평화롭고 고즈넉한 제주 섬 산책 (5음계 하프 + 플루트)
   map: {
-    bpm: 94, inst: 'pluck', vol: 0.15,
-    mel: [67,0,69,71, 74,0,71,0, 76,0,74,71, 69,0,0,0, 67,0,71,74, 79,0,76,74, 71,0,69,67, 67,0,0,0],
-    bas: [43,0,0,0, 47,0,0,0, 48,0,0,0, 50,0,0,0, 43,0,0,0, 48,0,0,0, 50,0,0,45, 43,0,0,0],
-    pad: [[55,59,62],null,null,null,null,null,null,null, [48,55,60],null,null,null, [50,57,62],null,null,null,
-          [55,59,62],null,null,null, [48,55,60],null,null,null, [50,57,62],null,null,null, [55,59,62],null,null,null],
-    drm: 'T...H...T...H...T...H...T...H...'
+    bpm: 88, inst: 'flute', arp: 'harp', vol: 0.13,
+    chords: [[55,59,62],[52,55,59],[48,55,60],[50,57,62], [55,59,62],[48,52,55],[50,57,62],[55,59,62]],
+    arpPat: [0,1,2,1, 0,2,1,0],
+    mel: [
+      71,0,0,74, 76,0,74,0, 71,0,67,0, 69,0,0,0,
+      67,0,0,71, 74,0,76,74, 71,0,0,69, 67,0,0,0,
+      74,0,0,76, 79,0,76,74, 71,0,74,0, 69,0,0,0,
+      71,0,74,0, 76,0,74,71, 69,0,0,67, 67,0,0,0
+    ],
+    drm: 'B.......C.......B.......C.......B.......C.......B.......C.......'
   },
-  // 신 컷신 1: 영등할망 (웅장하고 신비로운 바다·바람 신화)
+  // 컷신 1: 영등할망 — 깊은 겨울 바다와 바람의 서정적 신화
   tale0: {
-    bpm: 74, inst: 'pluck', vol: 0.15,
-    mel: [62,0,0,65, 69,0,67,0, 65,0,62,0, 60,0,0,0, 62,0,69,0, 72,0,69,67, 65,0,64,0, 62,0,0,0],
-    bas: [38,0,0,0, 38,0,0,0, 41,0,0,0, 36,0,0,0, 38,0,0,0, 45,0,0,0, 43,0,0,0, 38,0,0,0],
-    pad: [[50,57,62],null,null,null,null,null,null,null, [53,57,60],null,null,null, [48,55,60],null,null,null,
-          [50,57,62],null,null,null, [57,60,64],null,null,null, [55,57,62],null,null,null, [50,57,62],null,null,null],
-    drm: 'T.......H.......T.......H.......'
+    bpm: 72, inst: 'flute', arp: 'harp', vol: 0.135,
+    chords: [[50,57,62],[48,55,60],[53,57,60],[50,57,62], [46,53,58],[48,55,60],[57,60,64],[50,57,62]],
+    arpPat: [0,1,2,0, 1,2,1,0],
+    mel: [
+      69,0,0,0, 72,0,69,67, 65,0,0,62, 62,0,0,0,
+      65,0,0,67, 69,0,72,0, 69,0,0,67, 64,0,0,0,
+      74,0,0,0, 72,0,69,67, 65,0,67,69, 64,0,0,0,
+      65,0,67,0, 69,0,65,64, 62,0,0,0, 62,0,0,0
+    ],
+    drm: 'T...............C...............T...............C...............'
   },
-  // 신 컷신 2: 자청비 (따뜻하고 희망찬 대지·오곡 신화)
+  // 컷신 2: 자청비 — 황금 들판과 희망의 서사
   tale1: {
-    bpm: 80, inst: 'pluck', vol: 0.15,
-    mel: [60,0,64,67, 72,0,69,0, 67,0,64,62, 60,0,0,0, 64,0,67,69, 74,0,72,69, 67,0,69,64, 60,0,0,0],
-    bas: [36,0,0,0, 45,0,0,0, 41,0,0,0, 43,0,0,0, 36,0,0,0, 41,0,0,0, 43,0,0,0, 36,0,0,0],
-    pad: [[48,55,60],null,null,null, [57,60,64],null,null,null, [53,57,60],null,null,null, [55,59,62],null,null,null,
-          [48,55,60],null,null,null, [53,57,60],null,null,null, [55,59,62],null,null,null, [48,55,60],null,null,null],
-    drm: 'T.......H...T...........H.......'
+    bpm: 78, inst: 'strings', arp: 'harp', vol: 0.135,
+    chords: [[48,55,60],[57,60,64],[53,57,60],[55,59,62], [48,55,60],[53,57,60],[50,53,57],[55,59,62]],
+    arpPat: [0,1,2,1, 2,1,0,1],
+    mel: [
+      72,0,0,74, 76,0,72,0, 69,0,72,74, 76,0,0,0,
+      77,0,0,76, 74,0,72,69, 67,0,0,69, 72,0,0,0,
+      76,0,0,79, 81,0,79,76, 74,0,76,72, 69,0,0,0,
+      72,0,74,0, 76,0,74,72, 74,0,0,72, 72,0,0,0
+    ],
+    drm: 'T...............C...............T...............C...............'
   },
-  // 신 컷신 3: 삼승할망 (몽환적이고 아름다운 생명·꽃의 신화)
+  // 컷신 3: 삼승할망 — 몽환적이고 따스한 생명의 꽃
   tale2: {
-    bpm: 76, inst: 'bell', vol: 0.14,
-    mel: [74,0,76,0, 78,0,81,0, 78,0,76,74, 71,0,0,0, 74,0,78,0, 81,0,83,0, 81,0,78,76, 74,0,0,0],
-    bas: [38,0,0,0, 47,0,0,0, 43,0,0,0, 45,0,0,0, 38,0,0,0, 43,0,0,0, 45,0,0,0, 38,0,0,0],
-    pad: [[50,54,57],null,null,null, [59,62,66],null,null,null, [55,59,62],null,null,null, [57,61,64],null,null,null,
-          [50,54,57],null,null,null, [55,59,62],null,null,null, [57,61,64],null,null,null, [50,54,57],null,null,null],
-    drm: '................T...............'
+    bpm: 74, inst: 'celesta', arp: 'harp', vol: 0.13,
+    chords: [[50,54,57],[59,62,66],[55,59,62],[57,61,64], [50,54,57],[55,59,62],[59,62,66],[57,61,64]],
+    arpPat: [0,1,2,1, 0,2,1,2],
+    mel: [
+      74,0,0,78, 81,0,78,0, 76,0,74,0, 71,0,0,0,
+      74,0,0,76, 78,0,81,0, 83,0,81,78, 76,0,0,0,
+      81,0,0,83, 86,0,83,81, 78,0,76,74, 71,0,0,0,
+      74,0,76,78, 81,0,78,76, 74,0,0,0, 74,0,0,0
+    ],
+    drm: '................................T...............................'
   },
-  // 신 컷신 4: 설문대할망 (압도적이고 장엄한 창조 거신 신화)
+  // 컷신 4: 설문대할망 — 웅장하고 장엄한 창조의 거신
   tale3: {
-    bpm: 66, inst: 'bell', vol: 0.15,
-    mel: [67,0,0,70, 74,0,0,72, 70,0,67,0, 65,0,0,0, 67,0,74,0, 77,0,74,72, 70,0,69,0, 67,0,0,0],
-    bas: [43,0,0,0, 43,0,0,0, 39,0,0,0, 41,0,0,0, 43,0,0,0, 46,0,0,0, 41,0,0,0, 43,0,0,0],
-    pad: [[43,50,55,58],null,null,null,null,null,null,null, [51,55,58],null,null,null, [53,57,60],null,null,null,
-          [43,50,55,58],null,null,null, [46,53,58],null,null,null, [50,53,57],null,null,null, [43,50,55,58],null,null,null],
-    drm: 'T.....T.T.......T.....T.T.......'
+    bpm: 66, inst: 'strings', arp: 'celesta', vol: 0.145,
+    chords: [[43,50,55,58],[51,55,58],[53,57,60],[43,50,55,58], [48,51,55],[46,53,58],[50,53,57],[43,50,55,58]],
+    arpPat: [0,0,2,0, 1,0,2,0],
+    mel: [
+      67,0,0,0, 70,0,74,0, 72,0,70,0, 67,0,0,0,
+      70,0,0,72, 74,0,77,0, 74,0,72,0, 70,0,0,0,
+      79,0,0,0, 77,0,74,72, 70,0,74,0, 72,0,0,0,
+      70,0,67,0, 69,0,70,69, 67,0,0,0, 67,0,0,0
+    ],
+    drm: 'T.......T.......T...............T.......T.......T...............'
   },
-  // 신 컷신 5: 강림차사 (비장하고 스산한 저승길 사신 신화)
+  // 컷신 5: 강림차사 — 신비롭고 비장한 저승길의 여정
   tale4: {
-    bpm: 70, inst: 'pluck', vol: 0.15,
-    mel: [66,0,0,69, 73,0,71,0, 69,0,66,0, 64,0,0,0, 66,0,71,0, 73,0,76,73, 71,0,69,0, 66,0,0,0],
-    bas: [42,0,0,0, 42,0,0,0, 40,0,0,0, 37,0,0,0, 42,0,0,0, 45,0,0,0, 40,0,0,0, 42,0,0,0],
-    pad: [[42,49,54,57],null,null,null,null,null,null,null, [40,47,52],null,null,null, [49,52,56],null,null,null,
-          [42,49,54,57],null,null,null, [45,52,57],null,null,null, [40,47,52],null,null,null, [42,49,54,57],null,null,null],
-    drm: 'T.......H...T...T.......H.......'
+    bpm: 70, inst: 'flute', arp: 'harp', vol: 0.135,
+    chords: [[42,49,54,57],[40,47,52],[45,52,57],[49,52,56], [42,49,54,57],[47,50,54],[40,47,52],[42,49,54,57]],
+    arpPat: [0,2,1,0, 2,1,0,2],
+    mel: [
+      73,0,0,0, 71,0,69,66, 64,0,0,66, 69,0,0,0,
+      73,0,0,76, 73,0,71,69, 66,0,0,64, 66,0,0,0,
+      78,0,0,0, 76,0,73,71, 69,0,71,73, 68,0,0,0,
+      69,0,71,0, 73,0,71,69, 66,0,0,0, 66,0,0,0
+    ],
+    drm: 'T...............T.......C.......T...............T...............'
   },
-  // 1판 함덕 해변: 경쾌하고 신나는 바다 액션
+  // 1판 함덕 해변: 상쾌하고 부드러운 제주 바다 액션 (일렉 피아노 + 플루트)
   stage0: {
-    bpm: 134, inst: 'lead', vol: 0.13,
-    mel: [72,0,76,79, 76,72,74,0, 72,0,76,79, 81,0,79,0, 77,0,76,74, 72,74,76,0, 74,0,72,67, 72,0,0,0],
-    bas: [48,0,48,0, 43,0,43,0, 45,0,45,0, 41,0,43,0, 41,0,41,0, 48,0,48,0, 43,0,43,47, 48,0,43,0],
-    pad: [[60,64,67],null,null,null,null,null,null,null, [57,60,64],null,null,null, [53,57,60],null,null,null,
-          [53,57,60],null,null,null, [60,64,67],null,null,null, [55,59,62],null,null,null, [60,64,67],null,null,null],
-    drm: 'K.H.S.H.K.KHS.H.K.H.S.H.K.KHS.HS'
+    bpm: 120, inst: 'epiano', arp: 'harp', vol: 0.145,
+    chords: [[60,64,67],[55,59,62],[57,60,64],[53,57,60], [53,57,60],[60,64,67],[50,53,57],[55,59,62]],
+    arpPat: [0,1,2,1, 0,1,2,1],
+    mel: [
+      72,0,76,0, 79,0,76,74, 72,0,69,0, 72,0,0,0,
+      74,0,76,0, 79,0,81,79, 76,0,74,0, 72,0,0,0,
+      77,0,76,74, 72,0,76,0, 74,0,72,69, 67,0,0,0,
+      72,0,74,76, 79,0,76,74, 72,0,0,0, 72,0,0,0
+    ],
+    drm: 'B...C.W.B.C.W.C.B...C.W.B.C.W.C.B...C.W.B.C.W.C.B...C.W.B.C.W.C.'
   },
-  // 2판 메밀밭과 오름: 신명나는 국악 5음계 질주 액션
+  // 2판 메밀밭과 오름: 신명나면서도 듣기 편한 오름 산들바람 액션
   stage1: {
-    bpm: 138, inst: 'pluck', vol: 0.17,
-    mel: [74,76,79,0, 81,79,76,74, 76,0,74,71, 69,0,0,0, 74,76,79,81, 86,0,81,79, 76,79,74,71, 74,0,0,0],
-    bas: [50,0,50,0, 45,0,45,0, 47,0,47,0, 45,0,50,0, 50,0,47,0, 45,0,43,0, 45,0,45,0, 50,0,45,0],
-    pad: [[50,57,62],null,null,null,null,null,null,null, [47,55,59],null,null,null, [45,52,57],null,null,null,
-          [50,57,62],null,null,null, [43,50,55],null,null,null, [45,52,57],null,null,null, [50,57,62],null,null,null],
-    drm: 'T.H.S.T.T.H.S.H.T.H.S.T.T.S.T.S.'
+    bpm: 124, inst: 'flute', arp: 'harp', vol: 0.145,
+    chords: [[50,57,62],[47,55,59],[45,52,57],[50,57,62], [55,59,62],[50,57,62],[45,52,57],[50,57,62]],
+    arpPat: [0,2,1,2, 0,2,1,0],
+    mel: [
+      74,0,76,79, 81,0,79,76, 74,0,71,0, 69,0,0,0,
+      74,0,76,79, 81,0,86,0, 81,0,79,76, 74,0,0,0,
+      79,0,81,0, 86,0,81,79, 76,0,74,71, 69,0,0,0,
+      74,0,76,79, 81,0,79,74, 74,0,0,0, 74,0,0,0
+    ],
+    drm: 'T...C.W.B...W.C.T...C.W.B...W.C.T...C.W.B...W.C.T...C.W.B.W.T.C.'
   },
-  // 3판 생명의 숲 곶자왈: 신비롭고 그루비한 숲 탐험 액션
+  // 3판 생명의 숲 곶자왈: 신비롭고 몽환적인 숲 그루브
   stage2: {
-    bpm: 128, inst: 'pluck', vol: 0.16,
-    mel: [69,0,72,74, 76,0,74,72, 74,0,72,69, 67,0,69,0, 69,0,76,79, 76,0,74,72, 74,72,69,67, 69,0,0,0],
-    bas: [45,0,45,48, 50,0,48,0, 43,0,43,45, 48,0,43,0, 45,0,45,48, 50,0,52,0, 43,0,47,0, 45,0,45,0],
-    pad: [[57,60,64],null,null,null, [50,54,57],null,null,null, [55,59,62],null,null,null, [57,60,64],null,null,null,
-          [57,60,64],null,null,null, [50,54,57],null,null,null, [55,59,62],null,null,null, [57,60,64],null,null,null],
-    drm: 'K.H.S.H.K.H.S.H.K.H.S.K.K.H.S.H.'
+    bpm: 116, inst: 'epiano', arp: 'celesta', vol: 0.14,
+    chords: [[57,60,64],[50,54,57],[55,59,62],[57,60,64], [53,57,60],[50,54,57],[52,55,59],[57,60,64]],
+    arpPat: [0,1,2,0, 1,2,1,0],
+    mel: [
+      69,0,72,0, 76,0,74,72, 74,0,71,0, 69,0,0,0,
+      72,0,74,0, 76,0,79,76, 74,0,72,0, 69,0,0,0,
+      76,0,79,0, 81,0,79,76, 74,0,72,71, 69,0,0,0,
+      72,0,74,76, 74,0,72,71, 69,0,0,0, 69,0,0,0
+    ],
+    drm: 'B...C.W.C.B.W.C.B...C.W.C.B.W.C.B...C.W.C.B.W.C.B...C.W.C.B.W.C.'
   },
-  // 4판 눈 덮인 한라산: 차갑고 비장한 설산 등반 액션
+  // 4판 눈 덮인 한라산: 맑고 장엄한 겨울 설산 등반
   stage3: {
-    bpm: 136, inst: 'bell', vol: 0.15,
-    mel: [76,0,79,83, 81,0,79,76, 78,0,76,74, 71,0,0,0, 76,0,79,83, 86,0,83,81, 79,78,76,74, 76,0,0,0],
-    bas: [40,0,40,0, 43,0,43,0, 47,0,47,0, 47,0,42,0, 40,0,40,0, 48,0,48,0, 47,0,47,0, 40,0,47,0],
-    pad: [[52,55,59],null,null,null, [55,59,62],null,null,null, [59,62,66],null,null,null, [59,63,66],null,null,null,
-          [52,55,59],null,null,null, [48,52,55],null,null,null, [59,63,66],null,null,null, [52,55,59],null,null,null],
-    drm: 'K.H.S.H.K.K.S.H.K.H.S.H.K.S.K.S.'
+    bpm: 122, inst: 'celesta', arp: 'strings', vol: 0.14,
+    chords: [[52,55,59],[55,59,62],[57,60,64],[59,62,66], [48,52,55],[55,59,62],[57,60,64],[59,63,66]],
+    arpPat: [0,1,2,1, 0,1,2,1],
+    mel: [
+      76,0,79,0, 83,0,81,79, 78,0,76,74, 71,0,0,0,
+      76,0,79,0, 83,0,86,83, 81,0,79,78, 76,0,0,0,
+      83,0,81,79, 76,0,79,81, 79,0,76,74, 71,0,0,0,
+      74,0,76,79, 81,0,79,78, 76,0,0,0, 76,0,0,0
+    ],
+    drm: 'T...C.W.B...W.C.T...C.W.B...W.C.T...C.W.B...W.C.T...C.W.B.C.W.C.'
   },
-  // 5판 백록담 아래 지옥: 강렬하고 어두운 지옥 돌파 액션
+  // 5판 백록담 아래 지옥: 웅장하고 긴장감 있는 다크 판타지 액션
   stage4: {
-    bpm: 144, inst: 'lead', vol: 0.13,
-    mel: [62,0,63,62, 69,0,67,65, 63,0,62,60, 62,0,0,0, 69,0,70,69, 74,0,72,70, 69,67,65,63, 62,0,0,0],
-    bas: [38,38,41,38, 45,45,43,41, 39,39,38,36, 38,0,45,0, 38,38,41,38, 46,46,45,43, 41,41,39,38, 38,0,37,0],
-    pad: [[50,53,57],null,null,null,null,null,null,null, [51,55,58],null,null,null, [50,53,57],null,null,null,
-          [50,53,57],null,null,null, [46,50,53],null,null,null, [51,55,58],null,null,null, [49,52,57],null,null,null],
-    drm: 'KKH.S.H.KKH.S.HSKKH.S.H.KKH.S.SS'
+    bpm: 130, inst: 'strings', arp: 'harp', vol: 0.145,
+    chords: [[50,53,57],[46,50,53],[48,52,55],[50,53,57], [51,55,58],[50,53,57],[49,52,57],[50,53,57]],
+    arpPat: [0,1,2,1, 0,2,1,2],
+    mel: [
+      69,0,70,69, 74,0,72,70, 69,0,67,65, 62,0,0,0,
+      69,0,70,74, 77,0,74,72, 70,0,69,67, 69,0,0,0,
+      74,0,75,74, 77,0,74,72, 70,0,69,67, 65,0,0,0,
+      69,0,70,69, 67,0,65,64, 62,0,0,0, 62,0,0,0
+    ],
+    drm: 'T.C.W.B.T.C.W.C.T.C.W.B.T.C.W.C.T.C.W.B.T.C.W.C.T.C.W.B.T.W.T.C.'
   },
-  // 보스전: 심장 뛰는 긴박한 보스 결전 테마
+  // 보스전: 날카롭지 않으면서도 심장 뛰는 웅장한 오케스트라 결전
   boss: {
-    bpm: 152, inst: 'lead', vol: 0.14,
-    mel: [72,0,75,72, 79,0,77,75, 74,0,72,71, 72,0,67,0, 75,0,77,79, 84,0,80,79, 77,75,74,71, 72,0,0,0],
-    bas: [36,36,39,36, 43,43,41,39, 38,38,43,43, 36,36,43,36, 39,39,41,41, 43,43,44,43, 41,41,43,43, 36,36,36,0],
-    pad: [[48,51,55],null,null,null,null,null,null,null, [50,55,59],null,null,null, [48,51,55],null,null,null,
-          [51,55,58],null,null,null, [48,51,56],null,null,null, [50,55,59],null,null,null, [48,51,55],null,null,null],
-    drm: 'K.H.S.K.KKH.S.H.K.H.S.K.KTS.KTS.'
+    bpm: 138, inst: 'strings', arp: 'epiano', vol: 0.15,
+    chords: [[48,51,55],[56,60,63],[53,56,60],[55,59,62], [48,51,55],[51,55,58],[53,56,60],[55,59,62]],
+    arpPat: [0,1,2,1, 0,1,2,1],
+    mel: [
+      72,0,75,72, 79,0,77,75, 74,0,72,71, 72,0,0,0,
+      75,0,77,79, 84,0,80,79, 77,0,75,74, 72,0,0,0,
+      79,0,80,79, 77,0,75,74, 72,0,74,75, 74,0,0,0,
+      75,0,77,79, 80,0,79,77, 74,0,71,0, 72,0,0,0
+    ],
+    drm: 'T.C.W.B.T.B.W.C.T.C.W.B.T.B.W.C.T.C.W.B.T.B.W.C.T.C.W.B.T.W.T.W.'
   },
-  // 최종 보스(5판 제우스): 최고조의 최종 결전 테마
+  // 최종 보스(5판 제우스): 압도적이고 장엄한 피날레 결전
   bossFinal: {
-    bpm: 162, inst: 'lead', vol: 0.145,
-    mel: [74,74,77,74, 81,0,80,77, 76,0,74,73, 74,0,69,0, 77,0,79,81, 86,0,82,81, 79,77,76,73, 74,0,81,0],
-    bas: [38,38,41,38, 45,45,44,41, 40,40,45,45, 38,38,45,38, 41,41,43,43, 45,45,46,45, 43,43,45,45, 38,38,45,38],
-    pad: [[50,53,57],null,null,null,null,null,null,null, [52,57,61],null,null,null, [50,53,57],null,null,null,
-          [53,57,60],null,null,null, [50,53,58],null,null,null, [52,57,61],null,null,null, [50,53,57],null,null,null],
-    drm: 'KKH.S.KKKTH.S.TSKKH.S.KKKTS.KTSS'
+    bpm: 146, inst: 'strings', arp: 'harp', vol: 0.155,
+    chords: [[50,53,57],[58,62,65],[55,58,62],[57,61,64], [50,53,57],[53,57,60],[55,58,62],[57,61,64]],
+    arpPat: [0,2,1,2, 0,2,1,2],
+    mel: [
+      74,0,77,74, 81,0,79,77, 76,0,74,73, 74,0,0,0,
+      77,0,79,81, 86,0,82,81, 79,0,77,76, 74,0,0,0,
+      81,0,82,81, 79,0,77,76, 74,0,76,77, 76,0,0,0,
+      77,0,79,81, 82,0,81,79, 76,0,73,0, 74,0,0,0
+    ],
+    drm: 'T.C.W.B.T.B.W.B.T.C.W.B.T.W.T.C.T.C.W.B.T.B.W.B.T.C.W.B.T.W.T.W.'
   },
-  // 신 구출 & 스테이지 클리어: 성스럽고 벅찬 승리·축복 테마
+  // 신 구출 & 스테이지 클리어: 따뜻하고 성스러운 축복
   rescue: {
-    bpm: 88, inst: 'bell', vol: 0.15,
-    mel: [72,0,76,79, 84,0,81,79, 77,0,76,74, 72,0,0,0, 74,0,76,79, 81,0,84,86, 84,0,79,76, 72,0,0,0],
-    bas: [48,0,0,0, 45,0,0,0, 41,0,0,0, 48,0,43,0, 41,0,0,0, 45,0,0,0, 43,0,0,0, 48,0,0,0],
-    pad: [[60,64,67],null,null,null, [57,60,64],null,null,null, [53,57,60],null,null,null, [60,64,67],null,null,null,
-          [53,57,60],null,null,null, [57,60,64],null,null,null, [55,59,62],null,null,null, [60,64,67],null,null,null],
-    drm: '................................'
+    bpm: 84, inst: 'celesta', arp: 'harp', vol: 0.14,
+    chords: [[60,64,67],[57,60,64],[53,57,60],[55,59,62], [53,57,60],[60,64,67],[50,53,57],[55,59,62]],
+    arpPat: [0,1,2,1, 0,2,1,0],
+    mel: [
+      72,0,0,76, 79,0,84,0, 81,0,79,76, 74,0,0,0,
+      76,0,0,79, 81,0,84,86, 84,0,79,76, 72,0,0,0,
+      77,0,0,76, 74,0,72,0, 76,0,79,0, 74,0,0,0,
+      76,0,79,0, 84,0,81,79, 76,0,74,0, 72,0,0,0
+    ],
+    drm: '................................................................'
   },
-  // 게임 오버: 잔잔하고 아쉬운 오르골 테마
+  // 게임 오버: 잔잔하고 포근한 위로의 오르골
   over: {
-    bpm: 70, inst: 'bell', vol: 0.12,
-    mel: [72,0,71,0, 69,0,64,0, 65,0,64,0, 62,0,0,0, 69,0,67,0, 65,0,64,0, 62,0,60,0, 57,0,0,0],
-    bas: [45,0,0,0, 43,0,0,0, 41,0,0,0, 40,0,0,0, 41,0,0,0, 40,0,0,0, 38,0,0,0, 33,0,0,0],
-    pad: [[57,60,64],null,null,null,null,null,null,null, [53,57,60],null,null,null, [52,55,59],null,null,null,
-          [53,57,60],null,null,null, [52,55,59],null,null,null, [50,53,57],null,null,null, [45,52,57],null,null,null],
-    drm: '................................'
+    bpm: 68, inst: 'celesta', arp: 'epiano', vol: 0.12,
+    chords: [[57,60,64],[55,59,62],[53,57,60],[52,55,59], [53,57,60],[52,55,59],[50,53,57],[45,52,57]],
+    arpPat: [0,0,1,0, 2,0,1,0],
+    mel: [
+      72,0,0,71, 69,0,64,0, 65,0,64,0, 62,0,0,0,
+      69,0,0,67, 65,0,64,0, 62,0,60,0, 57,0,0,0,
+      64,0,0,65, 67,0,64,0, 62,0,60,0, 59,0,0,0,
+      60,0,62,0, 64,0,62,60, 57,0,0,0, 57,0,0,0
+    ],
+    drm: '................................................................'
   },
-  // 엔딩 & 크레딧: 감동적이고 웅장한 제주 평화 피날레
+  // 엔딩 & 크레딧: 감동적이고 서정적인 제주 평화 피날레
   ending: {
-    bpm: 88, inst: 'pluck', vol: 0.16,
-    mel: [67,0,71,74, 79,0,78,74, 76,0,74,71, 69,0,0,0, 71,0,74,79, 83,0,81,79, 78,0,76,74, 79,0,0,0],
-    bas: [43,0,0,0, 47,0,0,0, 48,0,0,0, 50,0,45,0, 47,0,0,0, 48,0,0,0, 50,0,0,0, 43,0,0,0],
-    pad: [[55,59,62],null,null,null, [59,62,66],null,null,null, [48,55,60],null,null,null, [50,57,62],null,null,null,
-          [55,59,62],null,null,null, [48,55,60],null,null,null, [50,57,62],null,null,null, [55,59,62,67],null,null,null],
-    drm: 'T.......H.......T.......H.......'
+    bpm: 84, inst: 'flute', arp: 'harp', vol: 0.15,
+    chords: [[55,59,62],[59,62,66],[48,55,60],[50,57,62], [55,59,62],[48,52,55],[50,57,62],[55,59,62,67]],
+    arpPat: [0,1,2,1, 2,1,0,1],
+    mel: [
+      71,0,0,74, 79,0,78,74, 76,0,0,74, 71,0,0,0,
+      74,0,0,76, 79,0,83,0, 81,0,79,76, 74,0,0,0,
+      79,0,0,81, 83,0,81,79, 76,0,79,74, 71,0,0,0,
+      74,0,76,79, 81,0,79,78, 79,0,0,0, 79,0,0,0
+    ],
+    drm: 'T...............C...............T...............C...............'
   }
 };
 
@@ -540,20 +696,45 @@ function desiredBGM() {
   if (scene === 'ending') return 'ending';
   return null;
 }
+function bgmNoteLen(mel, idx) {
+  let k = 1;
+  while (k < 6 && mel[(idx + k) % mel.length] === 0) k++;
+  return k;
+}
 function bgmTick() {
   if (!AC || AC.state !== 'running' || !BGM.name) return;
   const tr = BGM_TRACKS[BGM.name]; if (!tr) return;
-  const stepDur = 60 / tr.bpm / 2;   // 8분음표 기준 스텝
+  const N = tr.mel.length, stepDur = 60 / tr.bpm / 2;
   const now = AC.currentTime;
-  if (BGM.nextT < now - 0.15) BGM.nextT = now + 0.04;
-  while (BGM.nextT < now + 0.16) {
-    const i = BGM.step % 32, t = BGM.nextT;
+  if (BGM.nextT < now - 0.15) BGM.nextT = now + 0.05;
+  while (BGM.nextT < now + 0.18) {
+    const i = BGM.step % N, t = BGM.nextT;
     if (soundOn) {
-      const m = tr.mel[i], b = tr.bas[i], p = tr.pad && tr.pad[i], d = tr.drm && tr.drm[i];
-      if (m) bgmVoice(tr.inst, m, t, stepDur * (tr.mel[(i + 1) % 32] ? 0.92 : 1.85), tr.vol);
-      if (b) bgmVoice('bass', b, t, stepDur * 1.4, tr.vol * 0.88);
-      if (p) p.forEach(n => bgmVoice('pad', n, t, stepDur * 3.8, tr.vol * 0.28));
-      if (d && d !== '.') bgmPerc(d, t, tr.vol * 0.95);
+      const ci = Math.floor(i / 8) % tr.chords.length, ch = tr.chords[ci], pos = i % 8;
+      // 1) 코드 전환 시 벨벳 패드 + 부드러운 딥 베이스
+      if (pos === 0) {
+        ch.forEach(n => bgmVoice('pad', n, t, stepDur * 7.8, tr.vol * 0.28));
+        bgmVoice('bass', ch[0] - 12, t, stepDur * 7.2, tr.vol * 0.72);
+      } else if (pos === 4) {
+        bgmVoice('bass', ch[0] - 12, t, stepDur * 3.6, tr.vol * 0.48);
+      }
+      // 2) 흐르는 하프/일렉피아노 아르페지오 반주 (살짝 사람 손맛 강약)
+      if (tr.arp && tr.arpPat) {
+        const ai = tr.arpPat[pos];
+        if (ai !== undefined && ch[ai]) {
+          const vel = (pos % 2 === 0 ? 0.56 : 0.42) * tr.vol;
+          bgmVoice(tr.arp, ch[ai] + (pos >= 4 ? 12 : 0), t, stepDur * 1.9, vel);
+        }
+      }
+      // 3) 노래하는 레가토 주선율 (다음 음까지 자연스럽게 이어짐)
+      const m = tr.mel[i];
+      if (m) {
+        const span = bgmNoteLen(tr.mel, i);
+        bgmVoice(tr.inst, m, t, stepDur * (span * 0.96), tr.vol * 0.95);
+      }
+      // 4) 부드러운 어쿠스틱/대북 퍼커션
+      const d = tr.drm && tr.drm[i];
+      if (d && d !== '.') bgmPerc(d, t, tr.vol);
     }
     BGM.nextT += stepDur;
     BGM.step++;
@@ -565,12 +746,21 @@ function syncBGM() {
     const wantDuck = !!(paused || (scene === 'tale' && TALE && TALE.paused));
     if (wantDuck !== BGM.ducked) {
       BGM.ducked = wantDuck;
-      bgmBus.gain.setTargetAtTime(soundOn ? (wantDuck ? 0.16 : 0.44) : 0.0001, AC.currentTime, 0.12);
+      bgmBus.gain.setTargetAtTime(soundOn ? (wantDuck ? 0.18 : 0.52) : 0.0001, AC.currentTime, 0.14);
     }
   }
   if (want === BGM.name) return;
   BGM.name = want; BGM.step = 0;
-  if (AC) BGM.nextT = AC.currentTime + 0.06;
+  if (AC && bgmBus && soundOn) {
+    // 장면 전환 시 부드럽게 숨을 고르고 다음 곡으로 페이드 인
+    const now = AC.currentTime;
+    bgmBus.gain.cancelScheduledValues(now);
+    bgmBus.gain.setTargetAtTime(0.08, now, 0.06);
+    bgmBus.gain.setTargetAtTime(BGM.ducked ? 0.18 : 0.52, now + 0.16, 0.22);
+    BGM.nextT = now + 0.14;
+  } else if (AC) {
+    BGM.nextT = AC.currentTime + 0.08;
+  }
   if (want && !BGM.timer) BGM.timer = setInterval(bgmTick, 50);
 }
 document.addEventListener('visibilitychange', () => {
