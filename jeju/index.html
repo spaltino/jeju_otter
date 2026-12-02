@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>수달 & 해달의 IBK 리부트 제주 플랜</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Jua&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;background:#0d2a3a;overflow:hidden;
     touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
@@ -28,6 +28,7 @@ let scale = 1, rotated = false, dpr = 1;
 // iOS Safari 캔버스에서 겹치는 자리에 구멍이 뚫려 깨져 보였다. 외곽선이 깨끗한 Do Hyeon으로 교체.
 const TITLE_FONT = '"Do Hyeon", "Jua", sans-serif';
 const BODY_FONT = '"Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const MYTH_FONT = '"Noto Serif KR", "Batang", "AppleMyungjo", Georgia, serif';
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -2492,7 +2493,7 @@ function drawSelect(t) {
 function gotoMap(showStory = false) {
   setScene('map');
   mapSel = Math.min(save.unlocked, 5) - 1;
-  storyOpen = !!showStory;
+  storyOpen = !!showStory; loadTaleStage(mapSel);
 }
 function islandPath() {
   ctx.beginPath();
@@ -2540,7 +2541,7 @@ function drawMap(t) {
     const lx = x + (i === 4 ? -52 : 0);   // 5판 라벨은 4판 노드를 가리지 않게 왼쪽으로
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(lx - lw / 2, y + 30, lw, 24, 12); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke();
     txt(label, lx, y + 43, 16, '#222', 'center', TITLE_FONT);
-    if (open) uiButtons.push({ x: x - 36, y: y - 36, w: 72, h: 92, fn: () => { mapSel = i; } });
+    if (open) uiButtons.push({ x: x - 36, y: y - 36, w: 72, h: 92, fn: () => { mapSel = i; loadTaleStage(i); } });
   });
   // 현재 위치 캐릭터
   const cp = STAGES[mapSel].pos;
@@ -2691,157 +2692,176 @@ function drawLoading() {
   txt('불러오는 중...', W / 2, H / 2, 30, '#fff', 'center');
 }
 
-// ================== 신 이야기 극장 (판 시작 전 그림책) ==================
-const TALE_CPS = 24;   // 글자가 나타나는 속도(초당)
+// ================== 신 이야기 극장 (2.5D 시네마틱 컷신) ==================
 const TALES = [
-  { title: '영등할망 이야기',
+  {
+    chapter: '제1장', god: '영등할망', epithet: '바람과 바다의 여신',
+    palette: ['#09253b', '#1b5a78', '#6fe0ee'], chord: [220, 293.66, 329.63, 440],
     pages: [
-      { art: 't1a', text: '제주의 겨울 바다는 춥고 바람이 거세요. 어느 날, 바다 저 멀리서 바람을 타고 한 할머니가 날아왔어요.' },
-      { art: 't1b', text: '음력 2월 1일, 할머니는 제주 바닷가를 한 바퀴 돌며 소라와 전복, 미역의 씨앗을 바다에 솔솔 뿌렸어요.' },
-      { art: 't1c', text: '씨앗 덕분에 바다에는 먹을거리가 가득! 해녀 할머니들은 고마운 마음으로 영등할망을 정성껏 맞이했어요.' },
-      { art: 't1d', text: '보름쯤 머물던 할망은 다시 길을 떠나요. 제주 사람들은 2월의 바람을 영등할망이 다녀가는 신호로 여겼대요.' }],
-    facts: ['영등할망은 음력 2월 1일에 제주에 와서 보름쯤 머물다 돌아간다고 전해져요.',
-            '제주에서는 음력 2월을 "영등달"이라고 불러요.',
-            '해녀와 어부가 바다의 안전과 풍어를 비는 「제주 칠머리당 영등굿」은 유네스코 인류무형문화유산이에요.'] },
-  { title: '자청비 이야기',
+      { art: 't1_1', title: '겨울 바다를 가르는 바람의 강림', cam: 'zoomIn', fx: ['gale', 'mist'], dur: 5.8,
+        lines: ['매서운 겨울 바다가 얼어붙을 무렵, 음력 이월 초하루.', '거친 해풍을 가르고 바람의 여신, 영등할망이 제주로 강림한다.'] },
+      { art: 't1_2', title: '바다에 뿌린 생명의 씨앗', cam: 'panRight', fx: ['seaGlow'], dur: 5.8,
+        lines: ['섬의 해안을 한 바퀴 돌며 바다에 뿌린 신비한 씨앗.', '황량하던 바닷속에 전복과 소라, 미역의 생명이 피어난다.'] },
+      { art: 't1_3', title: '해녀들의 경배와 풍어의 바다', cam: 'zoomOut', fx: ['lifeLight'], dur: 5.8,
+        lines: ['바다를 삶의 터전으로 삼은 해녀와 어부들은', '풍어와 무사 안녕을 기원하며 경건한 영등굿으로 여신을 맞이했다.'] },
+      { art: 't1_4', title: '우도 너머로 떠나는 이월의 바람', cam: 'panRight', fx: ['gale', 'ember'], dur: 6.0,
+        lines: ['보름간의 축복을 남기고 우도 너머로 떠나는 바람의 여신.', '그러나 지금, 그 바람주머니가 악당에게 빼앗기고 말았다.'] }
+    ],
+    codex: [
+      { label: '칭호', text: '바람과 바다의 풍어를 관장하는 제주 여신' },
+      { label: '전승', text: '음력 2월 1일에 내려와 보름간 머물다 우도 너머로 떠나는 ‘영등달’ 신화' },
+      { label: '문화유산', text: '해녀와 어부가 안전과 풍어를 기원하는 「제주 칠머리당 영등굿」 (유네스코 인류무형문화유산)' }
+    ]
+  },
+  {
+    chapter: '제2장', god: '자청비', epithet: '대지와 풍요의 여신 · 세경',
+    palette: ['#1b3324', '#4d6f3b', '#f5c542'], chord: [261.63, 329.63, 392, 523.25],
     pages: [
-      { art: 't2a', text: '하늘나라의 문도령과 땅의 소녀 자청비가 만났어요. 자청비는 문도령과 글공부를 하려고 남자 옷을 입고 길을 떠났어요.' },
-      { art: 't2b', text: '자청비는 용감했어요. 저승 가까이 있는 서천꽃밭까지 찾아가, 죽은 사람도 되살리는 신비한 꽃을 얻어 왔어요.' },
-      { art: 't2c', text: '그리고 하늘나라에서 곡식의 씨앗을 받아 땅으로 내려왔어요. 사람들이 배불리 먹을 수 있게 하려고요.' },
-      { art: 't2d', text: '자청비가 심은 씨앗에서 곡식이 무럭무럭 자랐어요. 그래서 자청비는 농사를 돌보는 신, 세경이 되었답니다.' }],
-    facts: ['자청비 이야기는 제주 신화 노래 「세경본풀이」로 전해져요.',
-            '세경은 농사를 돌보는 신이에요. 이야기에는 자청비, 문도령, 정수남이 함께 나와요.',
-            '자청비는 하늘과 저승 가까이까지 오가며 씨앗과 꽃을 구해 온 용감한 여신이에요.'] },
-  { title: '삼승할망 이야기',
+      { art: 't2_1', title: '하늘과 땅의 인연, 운명의 결단', cam: 'panRight', fx: ['mist'], dur: 5.8,
+        lines: ['하늘의 도령 문도령을 만나 스스로 운명을 개척한 땅의 소녀, 자청비.', '사랑을 넘어 더 큰 세상을 향해, 그녀는 주저 없이 길을 나섰다.'] },
+      { art: 't2_2', title: '저승 경계, 서천꽃밭의 환생꽃', cam: 'dramaticPush', fx: ['petals'], dur: 5.8,
+        lines: ['이승과 저승의 경계, 누구도 닿지 못한 서천꽃밭.', '시련을 뚫고 죽은 이를 되살리는 생명의 꽃을 손에 넣었다.'] },
+      { art: 't2_3', title: '하늘에서 내린 오곡의 씨앗', cam: 'tiltUp', fx: ['goldGrain'], dur: 5.8,
+        lines: ['하늘의 공을 세운 대가로 그녀가 청한 것은 권력이 아닌 ‘오곡의 씨앗’.', '굶주리던 대지 위로 황금빛 풍요의 씨앗이 내려앉았다.'] },
+      { art: 't2_4', title: '황금빛 들판의 여신, 세경', cam: 'zoomOut', fx: ['goldGrain', 'lifeLight'], dur: 6.0,
+        lines: ['척박한 화산섬에 곡식의 숨결을 불어넣은 농사의 여신, 세경.', '지금, 씨앗 도둑들이 그녀의 들판을 메마르게 만들고 있다.'] }
+    ],
+    codex: [
+      { label: '칭호', text: '농사와 오곡의 풍요를 지키는 여신 (세경)' },
+      { label: '원전', text: '제주 신화 서사시 「세경본풀이」 (자청비 · 문도령 · 정수남의 이야기)' },
+      { label: '핵심 전승', text: '하늘과 저승 경계까지 오가며 환생꽃과 오곡의 씨앗을 인간 세상에 전함' }
+    ]
+  },
+  {
+    chapter: '제3장', god: '삼승할망', epithet: '탄생과 생명의 여신 · 생불할망',
+    palette: ['#2e1930', '#70385e', '#ff9ec4'], chord: [293.66, 369.99, 440, 587.33],
     pages: [
-      { art: 't3a', text: '옛날 옛적, 아기를 점지하고 돌보는 삼승할망 자리를 두고 두 여신이 맞섰어요. 동해용궁 따님애기와 명진국 따님애기예요.' },
-      { art: 't3b', text: '두 여신은 꽃 피우기 내기를 했어요. 누구의 꽃이 더 탐스럽게 피어나는지 겨루는 내기였지요.' },
-      { art: 't3c', text: '명진국 따님애기의 꽃이 훨씬 풍성하게 활짝 피었어요! 그래서 명진국 따님애기가 삼승할망이 되었답니다.' },
-      { art: 't3d', text: '삼승할망은 아기가 태어나도록 돕고 건강하게 자라도록 지켜 줘요. 내기에서 진 여신은 저승할망이 되었대요.' }],
-    facts: ['삼승할망은 육지의 "삼신할머니"와 같은 신이에요. 아기를 점지하고 돌봐 준다고 믿었어요.',
-            '이야기는 「삼승할망본풀이」로 전해져요. 이승할망(명진국 따님애기)과 저승할망(동해용궁 따님애기)이 나와요.',
-            '옛날 사람들은 아기가 태어나면 삼승할망께 정성을 드리며 감사했어요.'] },
-  { title: '설문대할망 이야기',
+      { art: 't3_1', title: '두 여신의 대결, 생명의 자리를 걸다', cam: 'zoomIn', fx: ['lifeLight'], dur: 5.8,
+        lines: ['인간의 탄생을 관장하는 ‘삼승할망’의 자리를 두고', '동해용궁 따님애기와 명진국 따님애기가 운명의 겨루기에 나섰다.'] },
+      { art: 't3_2', title: '번성꽃의 개화 — 생명의 승리', cam: 'dramaticPush', fx: ['blossom'], shake: 1, dur: 5.8,
+        lines: ['두 여신이 심은 생명의 꽃.', '마침내 명진국 따님애기의 화분에서 찬란한 번성꽃이 하늘을 향해 만개했다.'] },
+      { art: 't3_3', title: '생불꽃을 품은 수호자', cam: 'panLeft', fx: ['blossom', 'lifeLight'], dur: 5.8,
+        lines: ['승리한 여신은 아이의 잉태와 성장을 지키는 ‘삼승할망’이 되었고,', '패배한 여신은 그림자 너머 저승할망으로 물러났다.'] },
+      { art: 't3_4', title: '잠든 생명의 숲, 곶자왈', cam: 'zoomIn', fx: ['mist'], dur: 6.0,
+        lines: ['모든 생명의 시작을 품어 온 생불할망의 축복.', '그러나 악당에게 생명의 빛을 빼앗겨 곶자왈은 깊은 잠에 빠져들었다.'] }
+    ],
+    codex: [
+      { label: '칭호', text: '아이의 잉태와 출산, 성장을 돌보는 여신 (생불할망)' },
+      { label: '원전', text: '제주 신화 「삼승할망본풀이」 (이승할망과 저승할망의 꽃 피우기 내기)' },
+      { label: '핵심 전승', text: '육지의 ‘삼신할머니’와 같은 생명의 수호신으로, 제주 곳곳에서 아이의 건강을 기원함' }
+    ]
+  },
+  {
+    chapter: '제4장', god: '설문대할망', epithet: '제주섬을 빚은 창조의 거신',
+    palette: ['#1d2433', '#495a4f', '#e8b96a'], chord: [196, 261.63, 293.66, 392],
     pages: [
-      { art: 't4a', text: '아주 먼 옛날, 제주는 바다와 안개뿐이었어요. 하늘만큼 키가 큰 설문대할망이 치마폭에 흙을 가득 담아 날랐어요.' },
-      { art: 't4b', text: '할망이 흙을 쏟아 쌓은 것이 한라산이에요. 치마 구멍으로 흘러내린 흙은 삼백육십여 개의 오름이 되었대요.' },
-      { art: 't4c', text: '할망은 한라산을 베개 삼아 누웠고, 발은 바닷물에 담갔어요. 얼마나 큰지 상상이 되나요?' },
-      { art: 't4d', text: '명주 옷감 백 동으로 속옷을 만들어 주면 육지까지 다리를 놓아 주겠다고 했어요. 하지만 옷감을 다 모으지 못해 다리는 끝내 완성되지 못했대요.' }],
-    facts: ['설문대할망은 제주섬을 만든 창조 여신이에요. 치마폭에 흙을 담아 날랐다고 해요.',
-            '오름은 제주에 삼백육십여 개가 있어요. 할망의 치마에서 흘러내린 흙이라는 이야기가 전해져요.',
-            '이야기 속 할망은 성산일출봉을 빨래 바구니로, 우도를 빨랫돌로 썼대요.'] },
-  { title: '강림차사 이야기',
+      { art: 't4_1', title: '태초의 바다, 섬을 빚는 거신', cam: 'tiltUp', fx: ['earthDust', 'mist'], dur: 5.8,
+        lines: ['태초에 끝없는 바다와 안개뿐이던 남쪽 끝.', '하늘에 닿을 듯한 거인 여신 설문대할망이 치마폭에 흙을 담아 나르기 시작했다.'] },
+      { art: 't4_2', title: '한라산과 삼백육십 오름의 탄생', cam: 'zoomOut', fx: ['earthDust'], shake: 1, dur: 5.8,
+        lines: ['쏟아부은 흙은 웅장한 한라산이 되었고,', '치마 틈새로 흘러내린 흙은 삼백육십여 개의 오름이 되어 제주를 완성했다.'] },
+      { art: 't4_3', title: '한라산을 베개 삼은 대지의 어머니', cam: 'panRight', fx: ['starlight'], dur: 5.8,
+        lines: ['한라산을 베개 삼아 눕고 두 발을 바다에 담갔던 창조의 거신.', '성산일출봉을 빨래 바구니로, 우도를 빨랫돌로 삼았다 전해진다.'] },
+      { art: 't4_4', title: '미완의 다리와 봉인된 거신', cam: 'dramaticPush', fx: ['gale', 'ember'], dur: 6.0,
+        lines: ['명주 백 동이 모자라 육지와의 다리는 끝내 미완으로 남았고…', '이제 눈보라 속 한라산 정상, 창조의 여신마저 돌 속에 봉인되었다.'] }
+    ],
+    codex: [
+      { label: '칭호', text: '제주섬과 한라산을 빚어낸 태초의 창조 거신' },
+      { label: '전승', text: '치마폭에 흙을 날라 한라산을 쌓고 흘러내린 흙으로 360여 오름을 만든 신화' },
+      { label: '핵심 전승', text: '명주 옷감 백 동을 조건으로 육지까지 다리를 놓으려 했으나 끝내 미완으로 남음' }
+    ]
+  },
+  {
+    chapter: '제5장', god: '강림차사', epithet: '이승과 저승을 잇는 사신',
+    palette: ['#100921', '#2c1747', '#b488ff'], chord: [185, 220, 277.18, 369.99],
     pages: [
-      { art: 't5a', text: '옛날 과양 땅에서 세 형제가 억울한 일을 당했어요. 하지만 김치 원님은 사건을 풀지 못해 끙끙 앓았어요.' },
-      { art: 't5b', text: '원님은 가장 용감하고 똑똑한 관리 강림을 불렀어요. "저승에 가서 염라대왕을 모셔 오너라!"' },
-      { art: 't5c', text: '강림은 어둡고 먼 저승길을 용기 내어 끝까지 걸었어요. 그리고 마침내 염라대왕을 만났지요.' },
-      { art: 't5d', text: '염라대왕이 이승에 와서 연못의 물을 말리자, 억울했던 세 형제가 다시 살아나 웃었어요. 사건이 풀렸어요!' },
-      { art: 't5e', text: '염라대왕은 강림의 용기에 감탄해 저승차사로 삼았어요. 강림은 세상을 떠난 이를 저승으로 안내하는 길잡이가 되었답니다.' }],
-    facts: ['강림은 원래 사람이었어요. 염라대왕에게 인정받아 저승차사가 되었다고 전해져요.',
-            '강림 이야기는 제주 굿에서 부르는 「차사본풀이」로 전해져요.',
-            '저승차사는 세상을 떠난 이를 저승으로 안내해 주는 길잡이예요.'] }
+      { art: 't5_1', title: '과양 땅의 비극과 원님의 명', cam: 'zoomIn', fx: ['ash'], dur: 5.8,
+        lines: ['과양 땅 세 형제의 억울한 죽음 앞에서도 속수무책이던 원님.', '그는 가장 담대한 인간 관리 강림에게 명했다. “저승의 염라대왕을 모셔 오라.”'] },
+      { art: 't5_2', title: '어둠을 가르는 저승길의 행군', cam: 'dramaticPush', fx: ['lanterns'], dur: 5.8,
+        lines: ['산 자는 결코 건널 수 없다는 어둡고 아득한 저승길.', '강림은 두려움을 딛고 수만 리 어둠을 뚫어 마침내 저승의 문 앞에 섰다.'] },
+      { art: 't5_3', title: '염라대왕의 심판과 진실의 부활', cam: 'zoomOut', fx: ['lifeLight'], shake: 1, dur: 5.8,
+        lines: ['강림의 기개에 감복해 이승으로 내려온 염라대왕.', '연못의 진실이 밝혀지자, 억울한 세 형제는 다시 숨을 되찾았다.'] },
+      { art: 't5_4', title: '저승의 길잡이, 백록담 아래 갇히다', cam: 'zoomIn', fx: ['lanterns', 'ash'], dur: 6.0,
+        lines: ['그 용기를 인정받아 영혼을 인도하는 저승차사가 된 강림.', '이제 백록담 아래 지옥에서 마지막 신을 구할 최후의 결전이 시작된다.'] }
+    ],
+    codex: [
+      { label: '칭호', text: '염라대왕의 명을 받아 영혼을 인도하는 저승의 사신' },
+      { label: '원전', text: '제주 굿 서사시 「차사본풀이」 (인간 강림의 저승 원정기)' },
+      { label: '핵심 전승', text: '산 채로 저승에 다녀온 용기를 인정받아 이승과 저승을 잇는 길잡이가 됨' }
+    ]
+  }
 ];
 
-let TALE = null;
-function startTale(st) { setScene('tale'); TALE = { st, page: 0, t0: 0, tt0: 0 }; }
-
-// ---------- 그리기 도구 ----------
-function tlGrad(y0, y1, c0, c1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0); }
-function tlSea(y, t, c0, c1, amp) {
-  tlGrad(y, H, c0, c1);
-  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
-  for (let r = 0; r < 6; r++) { const yy = y + 14 + r * 26; ctx.beginPath(); for (let x = 0; x <= W; x += 16) { const v = yy + Math.sin(x * 0.02 + t * 1.6 + r * 1.3) * (amp || 5); if (x) ctx.lineTo(x, v); else ctx.moveTo(x, v); } ctx.stroke(); }
-  ctx.restore();
-}
-function tlCloud(x, y, s, a) { ctx.save(); ctx.globalAlpha = a == null ? 0.9 : a; ell(x, y, 60 * s, 16 * s, '#fff'); ell(x + 34 * s, y - 10 * s, 38 * s, 14 * s, '#fff'); ell(x - 34 * s, y - 6 * s, 32 * s, 12 * s, '#fff'); ctx.restore(); }
-function tlClouds(t, y0, n, a, sp) { for (let i = 0; i < n; i++) { const x = ((i * 330 + t * (sp || 12)) % (W + 320)) - 160; tlCloud(x, y0 + (i * 53) % 80, 0.9 + 0.35 * hash(i + 2), a); } }
-function tlWind(t, n, col, y0, y1, sp) {
-  ctx.save(); ctx.strokeStyle = col || 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  for (let i = 0; i < n; i++) { const v = (sp || 1) * (220 + hash(i) * 220), x = W + 80 - ((t * v + hash(i + 3) * W * 2) % (W + 300)), y = y0 + hash(i + 7) * (y1 - y0), L = 50 + hash(i + 9) * 90; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + L * 0.5, y - 9, x + L, y); ctx.stroke(); }
-  ctx.restore();
-}
-function tlStars(t, n, ymax) { for (let i = 0; i < n; i++) sparkle(hash(i) * W, hash(i + 5) * ymax, 2 + hash(i + 2) * 3, Math.max(0, 0.45 + 0.5 * Math.sin(t * 2 + i))); }
-function tlGod(i, x, y, h, o) {          // 신 일러스트: (x, y)는 발 밑 가운데
-  o = o || {}; const im = IMG['god_' + i]; if (!im || !im.width) return;
-  const gw = im.width * h / im.height;
-  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
-  if (o.a != null) ctx.globalAlpha = o.a;
-  if (o.glow) { const g = ctx.createRadialGradient(0, -h * 0.5, 10, 0, -h * 0.5, h * 0.75); g.addColorStop(0, o.glow); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.75, 0, Math.PI * 2); ctx.fill(); }
-  ctx.drawImage(im, -gw / 2, -h, gw, h);
-  ctx.restore();
-}
-function tlHeart(x, y, s, a, col) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col || '#ff6f91'; ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-14, -4, -8, -16, 0, -8); ctx.bezierCurveTo(8, -16, 14, -4, 0, 6); ctx.fill(); ctx.restore(); }
-function tlChibi(x, y, s, o) {           // 귀여운 사람 캐릭터: (x, y)는 발 밑 가운데
-  o = o || {};
-  const d = o.dir || 1, bob = o.bob || 0, cloth = o.cloth || '#e8453c', skin = o.skin || '#ffe2c4';
-  ctx.save(); ctx.translate(x, y); ctx.scale(d * s, s);
-  ell(0, 2, 24, 6, 'rgba(0,0,0,0.18)');
-  ctx.translate(0, -bob);
-  const aw = o.arm || 0, up = o.up ? -26 : 0;
-  ctx.strokeStyle = cloth; ctx.lineWidth = 9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-15, -44); ctx.lineTo(-25, -28 + up + aw * 6); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(15, -44); ctx.lineTo(25, -28 + up - aw * 6); ctx.stroke();
-  circ(-25, -28 + up + aw * 6, 5, skin); circ(25, -28 + up - aw * 6, 5, skin);
-  ctx.fillStyle = cloth; rr(-17, -54, 34, 48, 15); ctx.fill();
-  if (o.belt) { ctx.fillStyle = o.belt; ctx.fillRect(-17, -36, 34, 6); }
-  ell(-8, -3, 9, 4.5, o.shoe || '#3a3a3a'); ell(8, -3, 9, 4.5, o.shoe || '#3a3a3a');
-  circ(0, -70, 23, skin);
-  const hat = o.hat, hair = o.hair || '#2b2b33';
-  if (hat === 'braid') { ctx.fillStyle = hair; rr(-31, -72, 11, 38, 5); ctx.fill(); circ(-26, -38, 5, '#e8453c'); }
-  if (hat === 'bun') circ(0, -97, 9, hair);
-  if (hat !== 'gat' && hat !== 'sama' && hat !== 'crown') {
-    ctx.fillStyle = (hat === 'scarf' && o.hatCol) ? o.hatCol : hair;
-    ctx.beginPath(); ctx.arc(0, -72, 23.5, Math.PI, Math.PI * 2); ctx.quadraticCurveTo(0, -80, -23.5, -72); ctx.fill();
-    if (hat === 'scarf') { circ(20, -86, 6, o.hatCol || '#2f6fb0'); circ(-20, -86, 6, o.hatCol || '#2f6fb0'); }
+const TALE_IMG = {};
+function loadTaleStage(st) {
+  const D = TALES[st]; if (!D) return;
+  for (const P of D.pages) {
+    if (TALE_IMG[P.art]) continue;
+    const im = new Image();
+    im._ok = false; im._err = false;
+    im.onload = () => { im._ok = true; };
+    im.onerror = () => { im._err = true; };
+    im.src = 'img/tale/' + P.art + '.jpg';
+    TALE_IMG[P.art] = im;
   }
-  if (hat === 'gat') { ell(0, -86, 33, 8, '#222'); ctx.fillStyle = '#2b2b2b'; rr(-13, -112, 26, 28, 8); ctx.fill(); ell(0, -86, 33, 8, 'rgba(255,255,255,0.12)'); ctx.fillStyle = '#222'; ctx.fillRect(-23, -74, 46, 4); }
-  if (hat === 'sama') { ctx.fillStyle = '#222'; rr(-14, -112, 28, 28, 6); ctx.fill(); ctx.fillRect(-38, -100, 26, 6); ctx.fillRect(12, -100, 26, 6); ctx.fillRect(-24, -86, 48, 5); }
-  if (hat === 'crown') { ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.moveTo(-22, -84); ctx.lineTo(-22, -108); ctx.lineTo(-11, -96); ctx.lineTo(0, -114); ctx.lineTo(11, -96); ctx.lineTo(22, -108); ctx.lineTo(22, -84); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#b8871a'; ctx.lineWidth = 2; ctx.stroke(); circ(0, -92, 4, '#e8453c'); }
-  circ(-8, -68, 2.7, '#222'); circ(8, -68, 2.7, '#222');
-  ell(-15, -61, 5, 3, 'rgba(255,120,120,0.5)'); ell(15, -61, 5, 3, 'rgba(255,120,120,0.5)');
-  ctx.strokeStyle = '#7a3b2e'; ctx.lineWidth = 2; ctx.beginPath();
-  if (o.mood === 'sad') ctx.arc(0, -55, 5, Math.PI * 1.15, Math.PI * 1.85); else ctx.arc(0, -63, 5, Math.PI * 0.15, Math.PI * 0.85);
-  ctx.stroke();
-  if (o.sweat) { ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.moveTo(26, -84); ctx.quadraticCurveTo(32, -74, 26, -70); ctx.quadraticCurveTo(20, -74, 26, -84); ctx.fill(); }
-  ctx.restore();
 }
-function tlBaby(x, y, s, t) {
-  ctx.save(); ctx.translate(x, y + Math.sin(t * 2 + x) * 4); ctx.scale(s, s);
-  ctx.fillStyle = '#fff7e6'; rr(-13, -26, 26, 28, 11); ctx.fill(); ctx.strokeStyle = '#e8c9a0'; ctx.lineWidth = 2; ctx.stroke();
-  circ(0, -34, 12, '#ffe2c4'); ctx.fillStyle = '#5a3b2a'; ctx.beginPath(); ctx.arc(0, -36, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
-  ctx.strokeStyle = '#5a3b2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-4, -33, 2.5, Math.PI * 1.1, Math.PI * 1.9); ctx.arc(4, -33, 2.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-  ell(-8, -29, 3, 2, 'rgba(255,120,120,0.5)'); ell(8, -29, 3, 2, 'rgba(255,120,120,0.5)');
-  ctx.restore();
+
+let TALE = null;
+function startTale(st) {
+  loadTaleStage(st);
+  setScene('tale');
+  TALE = { st, page: 0, prev: null, playT: 0, pageT0: 0, transT: 0, lastT: 0, paused: false, leftHeld: false };
+  taleSfx('cut', st, 0);
 }
-function tlFlower(x, y, s, bloom, col, cen, sway) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(sway || 0);
-  const Hs = 70 * s * Math.min(1, bloom * 1.6);
-  ctx.strokeStyle = '#4f9d4a'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -Hs); ctx.stroke();
-  if (bloom > 0.3) { ell(-10 * s, -Hs * 0.45, 11 * s, 5 * s, '#5fb85a'); ell(10 * s, -Hs * 0.6, 11 * s, 5 * s, '#5fb85a'); }
-  const b = Math.max(0, (bloom - 0.5) / 0.5);
-  if (b > 0) {
-    for (let i = 0; i < 7; i++) { ctx.save(); ctx.translate(0, -Hs); ctx.rotate(i / 7 * Math.PI * 2); ell(0, -13 * s * b - 2, 7 * s * b, 13 * s * b, col); ctx.restore(); }
-    circ(0, -Hs, 7 * s * b, cen || '#ffe066');
-  } else if (bloom > 0.2) circ(0, -Hs, 5 * s, '#7bc96f');
-  ctx.restore();
+function taleAdvance(dir) {
+  const T = TALE; if (!T) return;
+  const D = TALES[T.st], np = D.pages.length;
+  const next = T.page + dir;
+  if (next < 0) return;
+  if (next > np) { taleStart(); return; }
+  if (dir > 0 && T.page < np) T.prev = { page: T.page, pt: T.playT - T.pageT0 };
+  else T.prev = null;
+  T.page = next; T.pageT0 = T.playT; T.transT = 0;
+  taleSfx(next === np ? 'codex' : 'cut', T.st, next);
 }
-function tlPot(x, y, s) { s = s || 1; ctx.fillStyle = '#c9703a'; ctx.beginPath(); ctx.moveTo(x - 30 * s, y - 34 * s); ctx.lineTo(x + 30 * s, y - 34 * s); ctx.lineTo(x + 22 * s, y); ctx.lineTo(x - 22 * s, y); ctx.closePath(); ctx.fill(); rr(x - 34 * s, y - 44 * s, 68 * s, 14 * s, 5); ctx.fillStyle = '#d9854a'; ctx.fill(); ell(x, y - 44 * s, 30 * s, 6 * s, '#5a3a22'); }
-function tlTag(s, x, y, col) { ctx.font = '20px ' + TITLE_FONT; const w = ctx.measureText(s).width + 28; ctx.fillStyle = col || '#fff'; rr(x - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.stroke(); txt(s, x, y + 1, 20, '#222', 'center', TITLE_FONT); }
-function tlBubble(x, y, w, h, s, size, tx, ty) {
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x + w * 0.3, y + h - 2); ctx.lineTo(x + w * 0.5, y + h - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  rr(x, y, w, h, 22); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillRect(x + w * 0.3 + 2, y + h - 6, w * 0.2 - 4, 8);
-  txt(s, x + w / 2, y + h / 2 + 1, size, '#222', 'center', TITLE_FONT);
+
+// 신화 컷신 전용 시네마틱 사운드 (Web Audio)
+function taleSfx(kind, st, idx) {
+  if (!AC || !soundOn) return;
+  const D = TALES[st] || TALES[0], ch = D.chord || [220, 293.66, 329.63, 440];
+  try {
+    const now = AC.currentTime;
+    if (kind === 'cut') {
+      const f = ch[(idx || 0) % ch.length];
+      // 깊은 저음 울림 + 은은한 신화 차임
+      const sub = AC.createOscillator(), sg = AC.createGain();
+      sub.type = 'sine'; sub.frequency.setValueAtTime(f * 0.5, now);
+      sg.gain.setValueAtTime(0.001, now);
+      sg.gain.linearRampToValueAtTime(0.055, now + 0.18);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+      sub.connect(sg); sg.connect(AC.destination); sub.start(now); sub.stop(now + 1.45);
+
+      const bell = AC.createOscillator(), bg = AC.createGain();
+      bell.type = 'triangle'; bell.frequency.setValueAtTime(f * 2, now);
+      bg.gain.setValueAtTime(0.001, now);
+      bg.gain.linearRampToValueAtTime(0.032, now + 0.04);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      bell.connect(bg); bg.connect(AC.destination); bell.start(now); bell.stop(now + 1.15);
+    } else if (kind === 'codex') {
+      ch.forEach((f, i) => {
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.5, now + i * 0.11);
+        g.gain.setValueAtTime(0.001, now + i * 0.11);
+        g.gain.linearRampToValueAtTime(0.04, now + i * 0.11 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 1.2);
+        o.connect(g); g.connect(AC.destination); o.start(now + i * 0.11); o.stop(now + i * 0.11 + 1.25);
+      });
+    }
+  } catch (e) {}
 }
-function iconSora(x, y, s) { if (s <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = '#f4c9a8'; ctx.beginPath(); ctx.moveTo(-14, 8); ctx.quadraticCurveTo(-18, -14, 0, -18); ctx.quadraticCurveTo(18, -14, 14, 8); ctx.quadraticCurveTo(0, 16, -14, 8); ctx.fill(); ctx.strokeStyle = '#c98f66'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -3, 8, 0, Math.PI * 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(2, -3, 3.5, 0, Math.PI * 1.6); ctx.stroke(); ctx.restore(); }
-function iconJeonbok(x, y, s) { if (s <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ell(0, 0, 19, 12, '#8d8279'); ell(0, -2, 15, 8, '#e9e1d6'); ell(-5, -5, 5, 2.5, 'rgba(255,255,255,0.8)'); for (let i = 0; i < 4; i++) circ(-12 + i * 8, 9, 1.8, '#5d554e'); ctx.restore(); }
-function iconMiyeok(x, y, s) { if (s <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = '#2f7d4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 9, 12); ctx.bezierCurveTo(i * 9 - 8, 0, i * 9 + 8, -8, i * 9, -22); ctx.stroke(); } ctx.restore(); }
-function tlTewak(x, y, t) { circ(x, y, 20, '#ff8c1a'); ctx.strokeStyle = 'rgba(160,70,0,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.28); ctx.moveTo(x - 20, y); ctx.lineTo(x + 20, y); ctx.moveTo(x, y - 20); ctx.lineTo(x, y + 20); ctx.stroke(); ell(x - 7, y - 8, 6, 3, 'rgba(255,255,255,0.6)'); ctx.strokeStyle = '#c46a10'; ctx.lineWidth = 2; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * 8, y + 18); ctx.lineTo(x + i * 14, y + 40 + Math.sin(t * 3 + i) * 3); ctx.stroke(); } }
-function tlSeedBag(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = '#c99a5b'; ctx.beginPath(); ctx.moveTo(-14, 16); ctx.quadraticCurveTo(-26, -6, -8, -16); ctx.lineTo(8, -16); ctx.quadraticCurveTo(26, -6, 14, 16); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#8a6330'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#e8453c'; ctx.fillRect(-9, -17, 18, 5); [-5, 0, 5].forEach((dx, i) => circ(dx, -21 - (i % 2) * 3, 3, '#ffd24a')); ctx.restore(); }
-function tlConfetti(t, n) { for (let i = 0; i < n; i++) { const x = hash(i + 60) * W, y = ((t * (70 + hash(i) * 60) + hash(i + 3) * 400) % 440) - 20; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 + i); ctx.fillStyle = ['#ff6f91', '#ffd24a', '#7ad7ff', '#8ef0b0', '#c79bff'][i % 5]; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); } }
-function tlWrap(s, maxW, size) {
-  ctx.font = size + 'px ' + BODY_FONT;
+
+// credits 등 다른 화면에서도 사용하는 단어 단위 줄바꿈 도우미
+function tlWrap(s, maxW, size, font) {
+  ctx.font = size + 'px ' + (font || BODY_FONT);
   const out = []; let line = '';
   for (const w of s.split(' ')) {
     const test = line ? line + ' ' + w : w;
@@ -2853,311 +2873,354 @@ function tlWrap(s, maxW, size) {
   if (line) out.push(line);
   return out;
 }
-function tlSoul(x, y, s, t) { const g = ctx.createRadialGradient(x, y, 1, x, y, 20 * s); g.addColorStop(0, 'rgba(210,240,255,0.95)'); g.addColorStop(1, 'rgba(150,200,255,0)'); circ(x, y, 20 * s, g); ell(x, y, 8 * s, 10 * s, 'rgba(255,255,255,0.9)'); circ(x - 3 * s, y - 2 * s, 1.4 * s, '#456'); circ(x + 3 * s, y - 2 * s, 1.4 * s, '#456'); }
-function tlContest(pt, t, win) {         // 3판: 꽃 피우기 내기 / 결과
-  tlGrad(0, 400, '#ffd6ea', '#d6e9ff'); tlClouds(t, 40, 5, 0.85, 8); tlStars(t, 10, 200);
-  ell(480, 420, 540, 80, '#b9e5b0');
-  const R = win ? 1 : Math.min(1, Math.max(0, (pt - 0.4) / 6)), L = win ? 0.58 : 0.58 * Math.min(1, Math.max(0, (pt - 0.4) / 6));
-  const jump = win ? Math.abs(Math.sin(t * 4)) * 12 : 0;
-  tlChibi(190, 385, 1.4, { cloth: '#2f78c4', hat: 'braid', hair: '#1f2a44', belt: '#7fe0e0', dir: 1, arm: win ? Math.sin(t * 6) : Math.sin(t * 2) * 0.4, mood: win ? 'sad' : null });
-  tlChibi(770, 385 - jump, 1.4, { cloth: '#f06fa0', hat: 'braid', hair: '#3a2a2a', belt: '#ffd24a', dir: -1, up: win, arm: Math.sin(t * 2 + 1) * 0.4 });
-  tlPot(330, 388, 0.95); tlPot(610, 388, 0.95);
-  tlFlower(330, 345, 1.3, L, '#9db7d6', '#e8e3a8', 0.05 + Math.sin(t * 1.4) * 0.02);
-  if (R > 0.5) { const g = ctx.createRadialGradient(610, 300, 4, 610, 300, 120); g.addColorStop(0, 'rgba(255,230,240,0.8)'); g.addColorStop(1, 'rgba(255,230,240,0)'); circ(610, 300, 120, g); }
-  tlFlower(610, 345, 2, R, '#ff86c6', '#fff2a0', Math.sin(t * 1.4) * 0.03);
-  if (R > 0.8) { tlFlower(568, 345, 1.4, R, '#ffb36b', '#fff2a0', Math.sin(t * 1.7) * 0.04); tlFlower(652, 345, 1.4, R, '#c79bff', '#fff2a0', Math.sin(t * 1.2) * 0.04); }
-  tlTag('동해용궁 따님애기', 190, 228, '#cfe6ff'); tlTag('명진국 따님애기', 790, 228, '#ffd6e6');
-  if (win) { tlConfetti(t, 40); const s = easeOut((pt - 0.5) * 2); txt('삼승할망!', 610, 120 - (1 - s) * 20, 56 * s, '#e8453c', 'center', TITLE_FONT, '#fff', 8); }
+
+// 2.5D 시네마틱 파티클 오버레이
+function drawTaleFx(fxList, pt, t, accent) {
+  if (!fxList || !fxList.length) return;
+  ctx.save();
+  for (const fx of fxList) {
+    if (fx === 'gale') {
+      ctx.strokeStyle = 'rgba(215,244,255,0.42)'; ctx.lineCap = 'round';
+      for (let i = 0; i < 18; i++) {
+        const sp = 280 + hash(i) * 320, x = W + 120 - ((t * sp + hash(i + 3) * W * 2.2) % (W + 360));
+        const y = 60 + hash(i + 7) * (H - 150), len = 65 + hash(i + 11) * 115;
+        ctx.lineWidth = 1.5 + hash(i + 5) * 2.2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len * 0.5, y - 10 + Math.sin(t * 2 + i) * 6, x + len, y + 6); ctx.stroke();
+      }
+    } else if (fx === 'seaGlow') {
+      for (let i = 0; i < 34; i++) {
+        const u = (t * (0.22 + hash(i + 2) * 0.25) + hash(i + 5)) % 1;
+        const x = hash(i + 1) * W + Math.sin(t * 1.8 + i) * 24, y = 70 + u * (H - 170);
+        const r = 2 + hash(i + 8) * 3.8, a = Math.sin(u * Math.PI) * 0.85;
+        const g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 3.2);
+        g.addColorStop(0, i % 3 ? 'rgba(130,255,240,' + a + ')' : 'rgba(255,235,140,' + a + ')');
+        g.addColorStop(1, 'rgba(130,255,240,0)');
+        circ(x, y, r * 3.2, g);
+      }
+    } else if (fx === 'lifeLight') {
+      // 은은한 신성한 빛줄기 + 상승하는 금빛 입자
+      ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(t * 1.2) * 0.04;
+      for (let i = 0; i < 4; i++) {
+        const rx = 180 + i * 210 + Math.sin(t * 0.4 + i) * 30;
+        const g = ctx.createLinearGradient(rx, 0, rx - 90, H);
+        g.addColorStop(0, 'rgba(255,244,200,0.9)'); g.addColorStop(1, 'rgba(255,244,200,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(rx - 30, 0); ctx.lineTo(rx + 45, 0); ctx.lineTo(rx - 60, H); ctx.lineTo(rx - 150, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      for (let i = 0; i < 26; i++) {
+        const u = (t * (0.14 + hash(i) * 0.16) + hash(i + 4)) % 1;
+        const x = hash(i + 2) * W + Math.sin(t * 1.4 + i) * 18, y = H - 90 - u * (H - 130);
+        const a = Math.sin(u * Math.PI) * 0.85, r = 2 + hash(i + 7) * 3;
+        const g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 3);
+        g.addColorStop(0, 'rgba(255,244,195,' + a + ')'); g.addColorStop(1, 'rgba(255,244,195,0)');
+        circ(x, y, r * 3, g);
+      }
+    } else if (fx === 'ember') {
+      for (let i = 0; i < 24; i++) {
+        const u = (t * (0.2 + hash(i) * 0.25) + hash(i + 9)) % 1;
+        const x = (hash(i + 3) * W + t * (28 + hash(i) * 36)) % (W + 40) - 20;
+        const y = H - 80 - u * (H - 120) + Math.sin(t * 3 + i) * 10;
+        const a = Math.sin(u * Math.PI) * 0.9;
+        circ(x, y, 1.8 + hash(i + 6) * 2.4, i % 2 ? 'rgba(255,180,90,' + a + ')' : 'rgba(255,110,60,' + a + ')');
+      }
+    } else if (fx === 'mist') {
+      for (let i = 0; i < 5; i++) {
+        const x = ((i * 290 + t * (16 + i * 4)) % (W + 460)) - 230, y = 310 + (i % 3) * 48;
+        const g = ctx.createRadialGradient(x, y, 10, x, y, 210);
+        g.addColorStop(0, 'rgba(220,238,248,0.16)'); g.addColorStop(1, 'rgba(220,238,248,0)');
+        ell(x, y, 220, 56, g);
+      }
+    } else if (fx === 'petals' || fx === 'blossom') {
+      const cols = fx === 'blossom' ? ['#ffb8d8', '#ffe6f2', '#ffd994'] : ['#d9a6ff', '#ff9fd2', '#ffe9a8'];
+      for (let i = 0; i < 26; i++) {
+        const u = (t * (0.14 + hash(i) * 0.14) + hash(i + 5)) % 1;
+        const x = ((hash(i + 1) * W + t * (35 + hash(i + 2) * 30)) % (W + 60)) - 30;
+        const y = 40 + u * (H - 120) + Math.sin(t * 2.5 + i) * 14;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.8 + i);
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.85;
+        ell(0, 0, 5.5 + hash(i + 7) * 3, 2.8 + hash(i + 3) * 1.6, cols[i % 3]);
+        ctx.restore();
+      }
+    } else if (fx === 'goldGrain') {
+      for (let i = 0; i < 32; i++) {
+        const u = (t * (0.18 + hash(i) * 0.2) + hash(i + 6)) % 1;
+        const x = hash(i + 2) * W + Math.sin(t * 1.5 + i) * 20, y = 40 + u * (H - 130);
+        const a = Math.sin(u * Math.PI) * 0.9, r = 2 + hash(i + 8) * 3;
+        const g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 3);
+        g.addColorStop(0, 'rgba(255,224,110,' + a + ')'); g.addColorStop(1, 'rgba(255,224,110,0)');
+        circ(x, y, r * 3, g);
+      }
+    } else if (fx === 'earthDust') {
+      for (let i = 0; i < 28; i++) {
+        const u = (t * (0.16 + hash(i) * 0.2) + hash(i + 4)) % 1;
+        const x = hash(i + 1) * W + Math.sin(t * 1.3 + i) * 16, y = H - 80 - u * (H - 160);
+        const a = Math.sin(u * Math.PI) * 0.7;
+        circ(x, y, 2 + hash(i + 9) * 3.5, i % 3 ? 'rgba(218,176,120,' + a + ')' : 'rgba(255,220,150,' + a + ')');
+      }
+    } else if (fx === 'starlight') {
+      for (let i = 0; i < 34; i++) {
+        const a = Math.max(0, 0.25 + 0.7 * Math.sin(t * (1.8 + hash(i) * 2.2) + i * 1.7));
+        sparkle(hash(i + 2) * W, 45 + hash(i + 5) * 260, 2.2 + hash(i + 8) * 3.2, a);
+      }
+    } else if (fx === 'lanterns') {
+      for (let i = 0; i < 16; i++) {
+        const u = (t * (0.1 + hash(i) * 0.12) + hash(i + 3)) % 1;
+        const x = hash(i + 1) * W + Math.sin(t * 1.2 + i * 2) * 28, y = H - 90 - u * (H - 140);
+        const a = Math.sin(u * Math.PI) * 0.85, r = 10 + hash(i + 7) * 14;
+        const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+        g.addColorStop(0, i % 2 ? 'rgba(210,175,255,' + a + ')' : 'rgba(130,225,255,' + a + ')');
+        g.addColorStop(1, 'rgba(140,120,255,0)');
+        circ(x, y, r, g); circ(x, y, 2.4, 'rgba(255,255,255,' + a + ')');
+      }
+    } else if (fx === 'ash') {
+      for (let i = 0; i < 24; i++) {
+        const u = (t * (0.14 + hash(i) * 0.16) + hash(i + 8)) % 1;
+        const x = ((hash(i + 2) * W - t * 26) % (W + 40) + (W + 40)) % (W + 40) - 20;
+        const y = 40 + u * (H - 120);
+        const a = Math.sin(u * Math.PI) * 0.65;
+        circ(x, y, 1.5 + hash(i + 4) * 2.5, i % 4 === 0 ? 'rgba(255,115,80,' + a + ')' : 'rgba(180,170,195,' + a + ')');
+      }
+    }
+  }
+  ctx.restore();
 }
 
-// ---------- 장면들 ----------
-const TALE_ART = {
-  // ===== 영등할망 =====
-  t1a(pt, t) {
-    tlGrad(0, 300, '#72879e', '#c5d3e0'); tlClouds(t, 40, 5, 0.55, 20);
-    tlSea(300, t, '#3d6a8c', '#1d4263', 7);
-    ell(740, 306, 200, 16, '#56707f'); hallasan(740, 306, 260, 62, '#5b7384', '#eef6fb');
-    tlWind(t, 16, 'rgba(255,255,255,0.8)', 60, 330, 1.8);
-    const q = easeOut(pt / 3.4), gx = 880 - 420 * q + Math.sin(pt * 2) * 6, gy = 90 + 250 * q - Math.sin(q * Math.PI) * 40, gh = 70 + 220 * q;
-    ctx.save(); ctx.translate(gx, gy - gh / 2); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, gh * (0.5 + i * 0.12), t * 3 + i * 2, t * 3 + i * 2 + 1.6); ctx.stroke(); }
-    ctx.restore();
-    tlGod(0, gx, gy, gh, { glow: 'rgba(190,235,255,0.85)' });
-  },
-  t1b(pt, t) {
-    tlGrad(0, 300, '#7fd0f5', '#e9f8ff'); tlClouds(t, 40, 4, 0.9, 10);
-    tlSea(300, t, '#3fb0d8', '#1d78a8', 6);
-    ell(480, 306, 230, 18, '#7aa86a'); hallasan(480, 306, 300, 80, '#5f9a62', '#fff');
-    const pos = u => ({ x: 480 + Math.cos(u * 0.8 + 3.14) * 330, y: 140 + Math.sin(u * 1.6) * 22 });
-    const gp = pos(pt);
-    for (let k = 0; k < 14; k++) {
-      const te = 0.8 + k * 0.5, age = pt - te; if (age < 0) continue;
-      const p0 = pos(te), yS = 336 + (k % 3) * 18, fall = 150, tl = (yS - (p0.y + 10)) / fall;
-      if (age < tl) sparkle(p0.x + Math.sin(age * 6) * 8, p0.y + 10 + age * fall, 5, 0.9);
-      else { const q = easeOut((age - tl) * 3), ty = k % 3; (ty === 0 ? iconSora : ty === 1 ? iconJeonbok : iconMiyeok)(p0.x, yS + Math.sin(t * 2 + k) * 3, 0.9 * q); }
-    }
-    tlGod(0, gp.x, gp.y + 110, 160, { glow: 'rgba(255,255,255,0.8)' });
-  },
-  t1c(pt, t) {
-    tlGrad(0, 280, '#8fd9ff', '#f3fbff'); tlClouds(t, 30, 4, 0.9, 10);
-    tlSea(280, t, '#46bde3', '#1b7fb0', 6);
-    for (let k = 0; k < 18; k++) { const q = easeOut((pt - k * 0.25) * 2); if (q <= 0) continue; const x = 50 + (k * 53) % 860, y = 322 + (k * 37) % 56 + Math.sin(t * 2 + k) * 3; [iconSora, iconJeonbok, iconMiyeok][k % 3](x, y, 0.8 * q); }
-    [[300, 1, '#2f6fb0'], [660, -1, '#1d8f8f']].forEach(([x, d, col], i) => {
-      const by = 300 + Math.sin(t * 2 + i) * 4;
-      tlTewak(x + d * 62, by + 14, t + i);
-      ell(x, by + 30, 50, 12, '#555c68'); ell(x, by + 27, 45, 9, '#7a828e');
-      tlChibi(x, by + 26, 1.25, { dir: d, cloth: '#2a3a52', hat: 'scarf', hatCol: col, hair: col, up: true, arm: Math.sin(t * 3 + i), belt: '#f2c230' });
-      for (let b = 0; b < 3; b++) { const u = (t * 0.6 + b / 3 + i * 0.3) % 1; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + d * 20 + Math.sin(u * 8 + b) * 8, by + 60 - u * 50, 4 + b, 0, 6.28); ctx.stroke(); }
-    });
-    tlGod(0, 480, 215, 175, { glow: 'rgba(255,255,255,0.8)' });
-    for (let k = 0; k < 5; k++) tlHeart(400 + k * 40, 120 - ((pt * 30 + k * 25) % 80), 1 - k * 0.1, Math.max(0, 1 - ((pt * 30 + k * 25) % 80) / 80), '#ff6f91');
-  },
-  t1d(pt, t) {
-    tlGrad(0, 300, '#ff9d73', '#ffe2ab'); tlClouds(t, 50, 3, 0.55, 8); circ(200, 270, 54, 'rgba(255,240,200,0.9)');
-    tlSea(300, t, '#e88a6a', '#8a4a6e', 5);
-    ell(800, 312, 110, 18, '#6c9a5e'); ell(800, 298, 70, 22, '#79ad68'); txt('우도', 800, 330, 20, '#fff', 'center', TITLE_FONT, 'rgba(60,40,40,0.6)', 4);
-    tlWind(t, 10, 'rgba(255,255,255,0.7)', 80, 300, 1.3);
-    const q = (pt % 8) / 8, gx = 400 + q * 410, gy = 250 - q * 30, gh = 220 - q * 100, a = q > 0.85 ? (1 - q) / 0.15 : 1;
-    for (let i = 0; i < 10; i++) sparkle(gx - 40 - i * 26, gy - gh * 0.4 + Math.sin(t * 3 + i) * 14, 4 + (i % 3), Math.max(0, 0.9 - i * 0.08) * a);
-    tlGod(0, gx, gy, gh, { glow: 'rgba(255,220,180,0.8)', a });
-    if (q < 0.7) for (let k = 0; k < 3; k++) tlHeart(gx + 70 + k * 18, gy - gh - 6 - ((t * 30 + k * 20) % 50), 0.9, 0.8, '#ff9ab0');
-  },
-  // ===== 자청비 =====
-  t2a(pt, t) {
-    tlGrad(0, 330, '#cde8ff', '#fff3d4'); tlClouds(t, 40, 5, 0.9, 10);
-    ctx.fillStyle = '#8cc56a'; ctx.beginPath(); ctx.moveTo(0, 340); ctx.quadraticCurveTo(240, 290, 520, 330); ctx.quadraticCurveTo(760, 360, 960, 320); ctx.lineTo(960, 540); ctx.lineTo(0, 540); ctx.fill();
-    ell(700, 372, 58, 17, '#8a8a92'); ctx.fillStyle = '#9b9ba5'; ctx.fillRect(642, 338, 116, 34); ell(700, 338, 58, 17, '#b3b3bd'); ell(700, 338, 44, 11, '#3b6f8f');
-    const q = easeOut(pt / 2.6), mx = 300, my = -30 + 410 * q;
-    if (q < 1) tlCloud(mx, my + 8, 0.9, 0.95);
-    tlChibi(mx, Math.min(my, 380), 1.35, { cloth: '#5b6fd6', hat: 'gat', belt: '#f2c230', dir: 1, arm: Math.sin(t * 4) });
-    const dis = pt > 4.5;
-    tlChibi(570, 380, 1.35, { cloth: dis ? '#4aa0d6' : '#f08fb0', hat: dis ? 'gat' : 'braid', belt: dis ? '#f2c230' : '#e8453c', dir: -1, arm: Math.sin(t * 2) * 0.5 });
-    if (pt > 4.5 && pt < 5.6) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + pt * 2, r = (pt - 4.5) * 90; sparkle(570 + Math.cos(a) * r, 310 + Math.sin(a) * r * 0.8, 6, 1 - (pt - 4.5) / 1.1); }
-    if (pt > 3) for (let i = 0; i < 3; i++) tlHeart(440 + i * 16 + Math.sin(t * 2 + i) * 6, 330 - ((pt * 40 + i * 30) % 90), 1.2 - i * 0.2, 0.9, '#ff6f91');
-  },
-  t2b(pt, t) {
-    tlGrad(0, 400, '#171845', '#4a2f7a'); tlStars(t, 40, 250);
-    ctx.fillStyle = '#233b3b'; ctx.fillRect(0, 362, W, 180);
-    const cols = ['#ff7eb6', '#ffd24a', '#7ad7ff', '#c79bff', '#ff9a62', '#8ef0b0'];
-    for (let i = 0; i < 16; i++) {
-      const x = 40 + i * 58 + (i % 2) * 14, y = 372 + (i * 29) % 16, g = ctx.createRadialGradient(x, y - 34, 2, x, y - 34, 42);
-      g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); circ(x, y - 34, 42, g);
-      tlFlower(x, y, 0.8, 1, cols[i % 6], '#fff7b0', Math.sin(t * 1.5 + i) * 0.08);
-    }
-    const bx = 650, by = 376, fy = by - 154, pulse = 1 + Math.sin(t * 3) * 0.06;
-    const g2 = ctx.createRadialGradient(bx, fy, 5, bx, fy, 170 * pulse); g2.addColorStop(0, 'rgba(255,220,240,0.95)'); g2.addColorStop(1, 'rgba(255,180,230,0)'); circ(bx, fy, 170 * pulse, g2);
-    tlFlower(bx, by, 2.2, 1, '#ff86c6', '#fff2a0', Math.sin(t * 1.4) * 0.05);
-    for (let i = 0; i < 14; i++) { const u = (pt * 0.5 + i / 14) % 1; sparkle(bx + Math.sin(u * 9 + i) * 40, fy - u * 90, 4 + (i % 3) * 1.5, 1 - u); }
-    tlChibi(430, 392, 1.3, { cloth: '#f08fb0', hat: 'braid', up: true, arm: Math.sin(t * 2), dir: 1 });
-    if (pt > 5) { const u = ((pt - 5) % 2.4) / 2.4; ctx.strokeStyle = 'rgba(255,240,180,' + (1 - u) + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(bx, fy, 40 + u * 130, 0, 6.28); ctx.stroke(); }
-  },
-  t2c(pt, t) {
-    tlGrad(0, 400, '#ffd89a', '#fff0d0'); tlClouds(t, 40, 5, 0.9, 10);
-    [[150, 150], [260, 190], [370, 230], [480, 270], [590, 310]].forEach(([x, y], i) => tlCloud(x, y + 20, 0.8 + i * 0.05, 0.95));
-    ctx.fillStyle = '#9a6b3d'; ctx.beginPath(); ctx.moveTo(0, 372); ctx.quadraticCurveTo(480, 346, 960, 366); ctx.lineTo(960, 540); ctx.lineTo(0, 540); ctx.fill();
-    ctx.fillStyle = '#7bb35a'; ctx.beginPath(); ctx.moveTo(0, 372); ctx.quadraticCurveTo(480, 346, 960, 366); ctx.lineTo(960, 376); ctx.quadraticCurveTo(480, 356, 0, 382); ctx.fill();
-    const q = Math.min(1, pt / 6), x = 150 + 520 * q, y = 150 + 225 * q + Math.sin(pt * 3) * 3;
-    for (let i = 0; i < 18; i++) { const u = (pt * 0.6 + i / 18) % 1, gx = x - 10 - u * 150 + Math.sin(i * 3 + t * 3) * 8, gy = y - 40 + u * 110; circ(gx, gy, 3, ['#ffd24a', '#f2a93b', '#fff1a8'][i % 3]); }
-    tlChibi(x, y, 1.15, { cloth: '#f08fb0', hat: 'braid', dir: 1, arm: Math.sin(t * 6) });
-    tlSeedBag(x + 30, y - 38, 1.1);
-  },
-  t2d(pt, t) {
-    tlGrad(0, 340, '#8fd4ff', '#eaf8ff'); tlClouds(t, 40, 4, 0.9, 8); circ(120, 80, 46, '#ffe27a');
-    ctx.fillStyle = '#8bc56a'; ctx.beginPath(); ctx.moveTo(0, 300); ctx.quadraticCurveTo(300, 250, 560, 300); ctx.quadraticCurveTo(800, 340, 960, 290); ctx.lineTo(960, 540); ctx.lineTo(0, 540); ctx.fill();
-    ctx.fillStyle = '#a0693a'; ctx.fillRect(0, 335, W, 205);
-    ctx.strokeStyle = 'rgba(60,30,10,0.3)'; ctx.lineWidth = 3; [352, 380].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-    const grow = Math.min(1, Math.max(0, (pt - 2) / 6));
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
-      const x = 40 + i * 76 + r * 30, y = 358 + r * 28;
-      if (pt < 2) { const dy = -20 + Math.min(1, Math.max(0, (pt - i * 0.08) / 1.6)) * (y + 20); circ(x, dy, 3.5, '#f2c230'); continue; }
-      const h = 6 + 74 * grow, sw = Math.sin(t * 2 + i + r) * 4 * grow;
-      ctx.strokeStyle = grow < 0.65 ? '#58b04e' : '#c9a83a'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.5, y - h * 0.5, x + sw, y - h); ctx.stroke();
-      if (grow > 0.2 && grow < 0.65) ell(x - 8, y - h * 0.5, 9, 4, '#6fc25f');
-      if (grow > 0.65) for (let k = 0; k < 4; k++) ell(x + sw + (k % 2 ? 5 : -5), y - h - k * 9 + 8, 5, 9, '#f2c230');
-    }
-    const a = easeOut((pt - 6) / 1.5); if (a > 0) tlGod(1, 780, 340, 230, { glow: 'rgba(255,230,150,0.85)', a });
-    if (a > 0.8) for (let k = 0; k < 4; k++) sparkle(700 + k * 50, 150 + Math.sin(t * 2 + k) * 10, 6, 0.8);
-  },
-  // ===== 삼승할망 =====
-  t3a(pt, t) {
-    tlGrad(0, 400, '#ffd6ea', '#d6e9ff'); tlClouds(t, 40, 5, 0.85, 8); tlStars(t, 10, 200);
-    ell(480, 420, 540, 80, '#b9e5b0');
-    const a = easeOut(pt / 1.2);
-    tlChibi(190 - (1 - a) * 200, 385, 1.4, { cloth: '#2f78c4', hat: 'braid', hair: '#1f2a44', belt: '#7fe0e0', dir: 1, arm: Math.sin(t * 2) * 0.4 });
-    tlChibi(770 + (1 - a) * 200, 385, 1.4, { cloth: '#f06fa0', hat: 'braid', hair: '#3a2a2a', belt: '#ffd24a', dir: -1, arm: Math.sin(t * 2 + 1) * 0.4 });
-    tlPot(330, 388, 0.95); tlPot(610, 388, 0.95);
-    tlTag('동해용궁 따님애기', 190, 228, '#cfe6ff'); tlTag('명진국 따님애기', 770, 228, '#ffd6e6');
-    const s = easeOut((pt - 1.2) * 2); if (s > 0) txt('VS', 480, 200, 78 * s, '#e8453c', 'center', TITLE_FONT, '#fff', 9);
-  },
-  t3b(pt, t) { tlContest(pt, t, false); },
-  t3c(pt, t) { tlContest(pt, t, true); },
-  t3d(pt, t) {
-    tlGrad(0, 400, '#fff0f6', '#e2f4ff'); tlClouds(t, 40, 4, 0.8, 8);
-    ell(480, 430, 560, 90, '#bfe8b4');
-    for (let i = 0; i < 18; i++) tlFlower(30 + i * 54, 392 + (i * 17) % 22, 0.7, 1, ['#ff9ec4', '#ffd24a', '#a8d8ff', '#d9b3ff'][i % 4], '#fff6b0', Math.sin(t * 1.5 + i) * 0.08);
-    tlGod(2, 480, 392, 310, { glow: 'rgba(255,214,230,0.9)' });
-    [[300, 200, 0], [650, 190, 1], [250, 300, 2], [720, 290, 3]].forEach(([x, y, k]) => { tlBaby(x, y + 20, 1.5, pt + k * 1.3); tlHeart(x + 22, y - 34 - ((t * 20 + k * 14) % 30), 0.9, 0.8, '#ff9ab0'); });
-    tlChibi(120, 388, 1.2, { cloth: '#2f4a8a', hat: 'braid', hair: '#1f2a44', belt: '#9ad7ff', dir: 1, arm: Math.sin(t * 3) });
-    tlTag('저승할망', 120, 270, '#cfe6ff'); tlTag('삼승할망', 480, 60, '#ffd6e6');
-  },
-  // ===== 설문대할망 =====
-  t4a(pt, t) {
-    tlGrad(0, 300, '#c9d3e4', '#eef2f9');
-    for (let i = 0; i < 4; i++) { const x = ((i * 300 + t * 10) % 1100) - 140; ell(x, 90 + i * 55, 190, 22, 'rgba(255,255,255,0.55)'); }
-    tlSea(300, t, '#7ea1c2', '#4a6f94', 4);
-    const mh = 14 + Math.min(1, pt / 8) * 126;
-    ctx.fillStyle = '#8a5a34'; ctx.beginPath(); ctx.moveTo(560, 372); ctx.quadraticCurveTo(700, 372 - mh * 1.7, 840, 372); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#6f4527'; ctx.beginPath(); ctx.ellipse(700, 372, 140, 10, 0, 0, 6.28); ctx.fill();
-    tlGod(4, 320, 390 + Math.sin(t * 1.5) * 3, 330, { glow: 'rgba(255,240,200,0.75)' });
-    const topY = 372 - mh * 0.85;
-    for (let i = 0; i < 40; i++) { const u = (pt * 1.2 + i / 40) % 1; circ(410 + u * 290 + Math.sin(i) * 6, 312 + (topY - 312) * u - Math.sin(u * 3.14) * 70, 3 + (i % 3), '#8a5a34'); }
-  },
-  t4b(pt, t) {
-    tlGrad(0, 300, '#8fd4ff', '#e9f8ff'); tlClouds(t, 40, 4, 0.9, 8);
-    tlSea(330, t, '#4aa7d6', '#216d9f', 5);
-    const rise = easeOut(pt / 3);
-    ell(520, 338, 420, 22, '#7aa86a');
-    hallasan(520, 338, 380, 30 + 160 * rise, '#5f9a62', rise > 0.9 ? '#fff' : null);
-    const n = Math.floor(Math.min(1, Math.max(0, (pt - 2.5) / 4.5)) * 360);
-    for (let i = 0; i < Math.min(70, Math.ceil(n / 5)); i++) { const x = 130 + hash(i + 40) * 780, w = 16 + hash(i + 3) * 26; ctx.fillStyle = i % 2 ? '#6fb46a' : '#82c27a'; ctx.beginPath(); ctx.ellipse(x, 340 + hash(i + 9) * 8, w, 8 + hash(i + 5) * 14, 0, Math.PI, 0); ctx.fill(); }
-    tlGod(4, 175, 344 + Math.sin(t * 1.5) * 3, 250, { glow: 'rgba(255,240,200,0.75)' });
-    const done = n >= 360, sz = done ? 50 + Math.sin(t * 6) * 3 : 44;
-    txt(done ? '오름 360여 개!' : '오름 ' + n + '개', 590, 78, sz, '#fff', 'center', TITLE_FONT, '#2f6e4a', 8);
-  },
-  t4c(pt, t) {
-    tlGrad(0, 330, '#26356b', '#9fb0e0'); tlStars(t, 40, 220); circ(150, 90, 34, '#fff3c2'); circ(140, 84, 34, '#26356b');
-    tlSea(336, t, '#2e4f85', '#16305a', 4);
-    ell(440, 342, 330, 20, '#5d8f5a'); hallasan(440, 342, 340, 126, '#4f8450', '#eef4ff');
-    tlGod(4, 830, 300 + Math.sin(t * 1.3) * 3, 380, { rot: -Math.PI / 2, glow: 'rgba(255,240,200,0.45)' });
-    for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 1.6); txt('Z', 470 + u * 60, 210 - u * 100, 26 + u * 22, '#fff', 'center', TITLE_FONT, '#26356b', 6); ctx.restore(); }
-    for (let i = 0; i < 8; i++) { const u = (t * 0.8 + i / 8) % 1; ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 - u * 0.8) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(800 + (i % 3 - 1) * 26, 346, 14 + u * 26, 5 + u * 8, 0, 0, 6.28); ctx.stroke(); }
-  },
-  t4d(pt, t) {
-    tlGrad(0, 320, '#8fd4ff', '#eaf8ff'); tlClouds(t, 40, 4, 0.9, 8);
-    tlSea(330, t, '#4aa7d6', '#216d9f', 5);
-    ell(150, 338, 200, 20, '#7aa86a'); hallasan(130, 338, 230, 80, '#5f9a62', '#fff');
-    ell(905, 338, 150, 20, '#b69a6a'); txt('육지', 905, 306, 24, '#fff', 'center', TITLE_FONT, '#6d5a3a', 5);
-    const prog = Math.min(0.6, Math.max(0, (pt - 1) / 9) * 0.6), bx1 = 280 + 540 * prog;
-    for (let x = 280; x < bx1; x += 22) { ctx.fillStyle = '#fff1d8'; rr(x, 330, 18, 8, 3); ctx.fill(); ctx.strokeStyle = '#d2b88a'; ctx.lineWidth = 2; ctx.stroke(); }
-    tlGod(4, 500, 372, 250, { glow: 'rgba(255,240,200,0.7)' });
-    [[80, 0], [150, 1], [220, 2]].forEach(([x, i]) => { tlChibi(x, 380, 1.05, { cloth: ['#5b6fd6', '#4aa86a', '#d6a14a'][i], hat: i === 1 ? 'bun' : 'gat', dir: 1, arm: Math.sin(t * 4 + i) * 0.5 }); ctx.fillStyle = '#fff6e0'; rr(x + 20, 336, 26, 18, 5); ctx.fill(); ctx.strokeStyle = '#d2b88a'; ctx.lineWidth = 2; ctx.stroke(); });
-    const fill = Math.min(0.92, Math.max(0, (pt - 0.5) / 9) * 0.92);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(470, 16, 340, 36, 18); ctx.fill();
-    ctx.fillStyle = '#ffd24a'; rr(476, 22, 328 * fill, 24, 12); ctx.fill();
-    txt('명주 옷감 백 동', 640, 35, 18, '#fff', 'center', TITLE_FONT, '#5a4a2a', 4);
-    if (pt > 9.5) { const s = easeOut((pt - 9.5) * 2); txt('아이고, 모자라네…', 745, 150, 34 * s, '#fff', 'center', TITLE_FONT, '#3a5f86', 7); }
-  },
-  // ===== 강림차사 =====
-  t5a(pt, t) {
-    tlGrad(0, 340, '#ff9f6b', '#7a5aa8');
-    ctx.fillStyle = '#4a3b6a'; ctx.beginPath(); ctx.moveTo(0, 330); ctx.quadraticCurveTo(220, 250, 420, 322); ctx.quadraticCurveTo(700, 270, 960, 320); ctx.lineTo(960, 540); ctx.lineTo(0, 540); ctx.fill();
-    [[110, 300], [230, 312], [820, 306]].forEach(([x, y]) => { ctx.fillStyle = '#2f2447'; ctx.fillRect(x - 28, y - 24, 56, 28); ctx.beginPath(); ctx.moveTo(x - 38, y - 22); ctx.lineTo(x, y - 52); ctx.lineTo(x + 38, y - 22); ctx.fill(); });
-    ctx.fillStyle = '#4d6b4a'; ctx.fillRect(0, 336, W, 204);
-    ell(560, 382, 190, 34, '#2c6f93'); for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 - u * 0.6) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(560, 382, 40 + u * 140, 8 + u * 24, 0, 0, 6.28); ctx.stroke(); }
-    ell(500, 380, 22, 7, '#4fa05a'); ell(620, 388, 18, 6, '#4fa05a'); circ(500, 376, 7, '#ff9ec4');
-    const w = Math.min(1, pt / 3.2);
-    [[0, '#4a78d6'], [1, '#4aa86a'], [2, '#d6a14a']].forEach(([i, c]) => tlChibi(70 + w * 230 + i * 62, 392, 1.1, { cloth: c, hat: 'gat', dir: 1, arm: w < 1 ? Math.sin(t * 7 + i) : 0, mood: pt > 3.5 ? 'sad' : null }));
-    tlChibi(860, 392, 1.25, { cloth: '#d85a4a', hat: 'sama', dir: -1, mood: 'sad', sweat: true, belt: '#f2c230' });
-    if (pt > 3.5) { const s = easeOut((pt - 3.5) * 2); txt('!', 300, 230, 70 * s, '#ffe066', 'center', TITLE_FONT, '#222', 8); }
-    if (pt > 4.5) { const s = easeOut((pt - 4.5) * 2); txt('?', 860, 230, 70 * s, '#fff', 'center', TITLE_FONT, '#222', 8); }
-  },
-  t5b(pt, t) {
-    tlGrad(0, 330, '#f1e0b8', '#e2c996');
-    ctx.fillStyle = '#8a5a34'; [80, 300, 520, 740, 940].forEach(x => ctx.fillRect(x - 8, 0, 16, 330)); ctx.fillRect(0, 40, W, 14);
-    ctx.fillStyle = '#b07a46'; ctx.fillRect(0, 330, W, 210); ctx.strokeStyle = 'rgba(90,50,20,0.3)'; ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, 340 + i * 36); ctx.lineTo(W, 340 + i * 36); ctx.stroke(); }
-    ctx.fillStyle = '#c93a3a'; ctx.fillRect(420, 54, 120, 60); txt('官', 480, 86, 40, '#ffe9a8', 'center', TITLE_FONT);
-    tlChibi(280, 392, 1.6, { cloth: '#d85a4a', hat: 'sama', dir: 1, belt: '#f2c230', up: true, arm: Math.sin(t * 5) * 0.4 });
-    tlGod(3, 700, 392 + Math.sin(t * 2) * 3, 260, { glow: 'rgba(190,170,255,0.55)' });
-    const s = easeOut((pt - 1.3) * 2.5); if (s > 0) { ctx.save(); ctx.translate(430, 220); ctx.scale(s, s); ctx.translate(-430, -220); tlBubble(280, 130, 300, 96, '염라대왕을 모셔 오너라!', 27, 300, 262); ctx.restore(); }
-  },
-  t5c(pt, t) {
-    tlGrad(0, 540, '#0b0718', '#2a1744');
-    for (let i = 0; i < 16; i++) { const x = ((hash(i) * W - t * 30 * (0.5 + hash(i + 2))) % W + W) % W, y = 40 + hash(i + 5) * 260, g = ctx.createRadialGradient(x, y, 1, x, y, 22); g.addColorStop(0, 'rgba(160,220,255,0.7)'); g.addColorStop(1, 'rgba(160,220,255,0)'); circ(x, y, 22, g); }
-    ctx.fillStyle = '#3a2b57'; ctx.beginPath(); ctx.moveTo(420, 300); ctx.lineTo(540, 300); ctx.lineTo(960, 540); ctx.lineTo(0, 540); ctx.fill();
-    const gs = 0.25 + easeOut(pt / 9) * 0.75;   // 끝의 저승문이 점점 커진다
-    ctx.save(); ctx.translate(480, 300); ctx.scale(gs, gs); ctx.fillStyle = '#7a1f2b'; ctx.fillRect(-90, -120, 22, 120); ctx.fillRect(68, -120, 22, 120); ctx.fillRect(-110, -140, 220, 22); ctx.fillStyle = '#4a0f18'; ctx.fillRect(-120, -160, 240, 16);
-    const gg = ctx.createRadialGradient(0, -50, 4, 0, -50, 100); gg.addColorStop(0, 'rgba(255,230,160,0.9)'); gg.addColorStop(1, 'rgba(255,230,160,0)'); circ(0, -50, 100, gg); ctx.restore();
-    for (let i = 0; i < 6; i++) {
-      const u = (t * 0.22 + i / 6) % 1, y = 300 + u * u * 230, sc = 0.25 + u * 1.2;
-      [-1, 1].forEach(d => { const x = 480 + d * (60 + u * 360); const g = ctx.createRadialGradient(x, y - 40 * sc, 2, x, y - 40 * sc, 60 * sc); g.addColorStop(0, 'rgba(255,215,120,0.9)'); g.addColorStop(1, 'rgba(255,215,120,0)'); circ(x, y - 40 * sc, 60 * sc, g); ctx.fillStyle = '#6b6478'; rr(x - 8 * sc, y - 36 * sc, 16 * sc, 36 * sc, 3); ctx.fill(); ctx.fillStyle = '#ffd37a'; ctx.fillRect(x - 6 * sc, y - 50 * sc, 12 * sc, 14 * sc); });
-    }
-    tlGod(3, 480, 392 - Math.abs(Math.sin(t * 5)) * 7, 240, { glow: 'rgba(160,140,255,0.55)' });
-  },
-  t5d(pt, t) {
-    tlGrad(0, 340, '#9bd8ff', '#f3fbff'); tlClouds(t, 40, 4, 0.9, 8);
-    ctx.fillStyle = '#7fbf6a'; ctx.fillRect(0, 336, W, 204);
-    const lv = Math.max(0, 1 - pt / 5), k = 0.3 + 0.7 * lv;
-    ell(480, 382, 290, 50, '#7a5a3a'); ell(480, 382, 290 * k, 50 * k, '#3b8fc0'); ell(480, 378, 290 * k * 0.7, 50 * k * 0.5, 'rgba(255,255,255,0.18)');
-    tlChibi(170, 392, 1.7, { cloth: '#c0392b', hat: 'crown', skin: '#ffd9bf', belt: '#f2c230', dir: 1, up: true, arm: Math.sin(t * 4) * 0.5 });
-    tlGod(3, 800, 392, 220, { glow: 'rgba(190,170,255,0.5)' });
-    if (pt > 3.6) {
-      const q = Math.min(1, (pt - 3.6) / 2), cols = ['#4a78d6', '#4aa86a', '#d6a14a'];
-      for (let i = 0; i < 3; i++) { const x = 410 + i * 70, y = 372 - easeOut(q) * 70 - Math.abs(Math.sin(t * 4 + i)) * 14 * (q >= 1 ? 1 : 0); tlChibi(x, y + 12, 0.9, { cloth: cols[i], hat: 'gat', dir: 1, up: true, arm: Math.sin(t * 8 + i) }); }
-      for (let i = 0; i < 12; i++) sparkle(400 + hash(i) * 200, 250 + hash(i + 4) * 120, 5, 0.5 + 0.5 * Math.sin(t * 4 + i));
-    }
-  },
-  t5e(pt, t) {
-    tlGrad(0, 540, '#1a1240', '#4a2d78'); tlStars(t, 30, 300);
-    ctx.fillStyle = '#3a2b57'; ctx.fillRect(0, 372, W, 170);
-    [[560, 40], [820, 40]].forEach(([x]) => { ctx.fillStyle = '#7a1f2b'; ctx.fillRect(x - 12, 110, 24, 262); });
-    ctx.fillStyle = '#7a1f2b'; ctx.fillRect(520, 96, 340, 26); ctx.fillStyle = '#4a0f18'; ctx.fillRect(500, 70, 380, 22);
-    const gg = ctx.createRadialGradient(690, 250, 10, 690, 250, 150); gg.addColorStop(0, 'rgba(255,230,160,0.85)'); gg.addColorStop(1, 'rgba(255,230,160,0)'); circ(690, 250, 150, gg);
-    tlChibi(690, 372, 1.7, { cloth: '#c0392b', hat: 'crown', skin: '#ffd9bf', belt: '#f2c230', dir: -1, arm: Math.sin(t * 2) * 0.3, bob: Math.abs(Math.sin(t * 2)) * 4 });
-    ctx.fillStyle = 'rgba(255,225,140,0.22)'; ctx.beginPath(); ctx.moveTo(360, 300); ctx.lineTo(640, 320); ctx.lineTo(640, 400); ctx.lineTo(360, 380); ctx.fill();
-    tlGod(3, 300, 392 + Math.sin(t * 2) * 3, 250, { glow: 'rgba(160,140,255,0.55)' });
-    for (let i = 0; i < 4; i++) { const u = ((t * 0.18 + i / 4) % 1); tlSoul(380 + u * 330, 360 - Math.sin(u * 3.14) * 18 + Math.sin(t * 3 + i) * 4, 1 - u * 0.4, t); }
+// 2.5D 카메라 워크가 적용된 단일 컷 렌더링
+function drawTaleShot(st, P, pt, t, alpha) {
+  const D = TALES[st], S = STAGES[st], im = TALE_IMG[P.art];
+  const dur = P.dur || 5.8;
+  const q = Math.min(1, Math.max(0, pt / dur));
+  const sm = 0.5 - 0.5 * Math.cos(q * Math.PI);
+  const p = 0.65 * q + 0.35 * sm;
+
+  let sc = 1.06, dx = 0, dy = 0;
+  if (P.cam === 'zoomIn') { sc = 1.03 + 0.14 * p; dx = -10 * p; dy = -6 * p; }
+  else if (P.cam === 'zoomOut') { sc = 1.18 - 0.14 * p; dx = 10 * (1 - p); dy = -6 * (1 - p); }
+  else if (P.cam === 'panRight') { sc = 1.14; dx = 44 - 88 * p; dy = -4 * Math.sin(p * Math.PI); }
+  else if (P.cam === 'panLeft') { sc = 1.14; dx = -44 + 88 * p; dy = -4 * Math.sin(p * Math.PI); }
+  else if (P.cam === 'tiltUp') { sc = 1.15; dx = Math.sin(p * Math.PI) * 8; dy = -28 + 56 * p; }
+  else if (P.cam === 'dramaticPush') { sc = 1.03 + 0.18 * easeOut(q); dy = -8 * p; }
+
+  // 미세 숨쉬기 + 임팩트 흔들림
+  dy += Math.sin(t * 0.85) * 2.2;
+  if (P.shake && pt > 1.2 && pt < 2.4) {
+    const sh = (1 - Math.abs(pt - 1.8) / 0.6) * 4.5;
+    dx += Math.sin(t * 48) * sh; dy += Math.cos(t * 41) * sh;
   }
-};
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (im && im._ok && im.naturalWidth > 0) {
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const base = Math.max(W / iw, H / ih) * sc;
+    const dw = iw * base, dh = ih * base;
+    ctx.drawImage(im, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
+  } else {
+    // 일러스트 미생성 스테이지용 시네마틱 대기 배경 (신 일러스트 + 신화 팔레트)
+    const pal = D.palette || ['#101828', '#243b55', '#ffd43b'];
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, pal[0]); g.addColorStop(0.6, pal[1]); g.addColorStop(1, '#090b12');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const rg = ctx.createRadialGradient(W / 2 + dx, H * 0.44 + dy, 20, W / 2 + dx, H * 0.44 + dy, 280 * sc);
+    rg.addColorStop(0, pal[2]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save(); ctx.globalAlpha = 0.42 * alpha; circ(W / 2 + dx, H * 0.44 + dy, 280 * sc, rg); ctx.restore();
+    const gi = IMG['god_' + S.godImg];
+    if (gi && gi.width) {
+      const gh = 260 * sc, gw = gi.width * gh / gi.height;
+      ctx.drawImage(gi, W / 2 - gw / 2 + dx, H * 0.46 - gh / 2 + dy, gw, gh);
+    }
+  }
+  drawTaleFx(P.fx, pt, t, D.palette ? D.palette[2] : '#ffd43b');
+
+  // 영화풍 가장자리 비네팅
+  const vig = ctx.createRadialGradient(W / 2, H * 0.47, W * 0.28, W / 2, H * 0.47, W * 0.66);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(5,8,16,0.58)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
 
 // ---------- 장면 진행/표시 ----------
 function taleStart() { const T = TALE; newGame(T.st); }
+
 function drawTale(t) {
   const T = TALE, D = TALES[T.st], S = STAGES[T.st], np = D.pages.length;
-  const pt = sceneT - T.t0;
+  const dt = T.lastT ? Math.min(0.05, Math.max(0, t - T.lastT)) : 0;
+  T.lastT = t;
+  if (!T.paused) { T.playT += dt; T.transT += dt; }
+
+  // 왼쪽 화살표로 이전 컷 이동
+  if (keys['arrowleft'] && !T.leftHeld) { T.leftHeld = true; if (T.page > 0) taleAdvance(-1); }
+  if (!keys['arrowleft']) T.leftHeld = false;
+
+  const pt = T.playT - T.pageT0;
   if (T.page < np) {
-    const P = D.pages[T.page];
-    TALE_ART[P.art](pt, t);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(16, 14, 300, 44, 22); ctx.fill();
-    txt(D.title, 34, 37, 22, '#fff', 'left', TITLE_FONT);
-    for (let i = 0; i <= np; i++) circ(340 + i * 20, 36, i === T.page ? 7 : 5, i <= T.page ? '#ffd43b' : 'rgba(255,255,255,0.5)');
-    ctx.fillStyle = 'rgba(255,255,255,0.96)'; rr(40, 396, 880, 126, 18); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = S.godColor; rr(58, 384, 130, 30, 10); ctx.fill(); ctx.stroke();
-    txt('옛이야기', 123, 400, 18, '#222', 'center', TITLE_FONT);
-    const shown = P.text.slice(0, Math.floor((sceneT - T.tt0) * TALE_CPS)), done = shown.length >= P.text.length;
-    let left = shown.length; tlWrap(P.text, 830, 24).forEach((l, i) => { if (left > 0) txt(l.slice(0, left), 66, 436 + i * 34, 24, '#222', 'left'); left -= l.length + 1; });
-    if (done && Math.floor(t * 3) % 2) txt('▼ 터치', 900, 506, 16, '#888', 'right');
-    const adv = () => {
-      if (!done) { T.tt0 = -999; return; }
-      T.page++; T.t0 = sceneT; T.tt0 = sceneT;
-    };
-    uiButtons.push({ x: 0, y: 0, w: W, h: H, fn: adv }); keyConfirm = adv;
-    button(W - 150, 12, 134, 42, '건너뛰기 ▶', taleStart, { bg: '#fff', size: 18 });
-    if (pt < 0.45) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - pt / 0.45) + ')'; ctx.fillRect(0, 0, W, H); }
+    const P = D.pages[T.page], dur = P.dur || 5.8;
+    // 자동 다음 컷 전환
+    if (!T.paused && pt >= dur) { taleAdvance(1); return drawTale(t); }
+
+    // 배경 검정
+    ctx.fillStyle = '#06080f'; ctx.fillRect(0, 0, W, H);
+
+    // 크로스페이드 전환 (0.9초)
+    const fadeDur = 0.9;
+    if (T.prev && T.transT < fadeDur) {
+      const k = easeOut(T.transT / fadeDur);
+      const prevP = D.pages[T.prev.page];
+      drawTaleShot(T.st, prevP, T.prev.pt + T.transT * 0.5, t, 1 - k);
+      drawTaleShot(T.st, P, pt, t, k);
+      // 컷 전환 시 은은한 신화 빛 번짐
+      const bloom = Math.sin(k * Math.PI) * 0.16;
+      ctx.fillStyle = 'rgba(255,238,200,' + bloom + ')'; ctx.fillRect(0, 0, W, H);
+    } else {
+      T.prev = null;
+      drawTaleShot(T.st, P, pt, t, 1);
+    }
+
+    // 상·하단 시네마틱 레터박스 그라디언트
+    const topG = ctx.createLinearGradient(0, 0, 0, 78);
+    topG.addColorStop(0, 'rgba(6,9,18,0.88)'); topG.addColorStop(0.62, 'rgba(6,9,18,0.52)'); topG.addColorStop(1, 'rgba(6,9,18,0)');
+    ctx.fillStyle = topG; ctx.fillRect(0, 0, W, 78);
+
+    const botG = ctx.createLinearGradient(0, H - 150, 0, H);
+    botG.addColorStop(0, 'rgba(6,9,18,0)'); botG.addColorStop(0.32, 'rgba(6,9,18,0.72)'); botG.addColorStop(1, 'rgba(6,9,18,0.95)');
+    ctx.fillStyle = botG; ctx.fillRect(0, H - 150, W, 150);
+
+    // 상단 장·장면 제목
+    ctx.fillStyle = 'rgba(216,178,99,0.22)'; rr(18, 13, 126, 26, 13); ctx.fill();
+    ctx.strokeStyle = 'rgba(235,200,120,0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+    txt(D.chapter + ' · ' + D.god, 81, 26, 14, '#f5d996', 'center', MYTH_FONT);
+    txt(P.title, 156, 26, 16, 'rgba(255,250,240,0.92)', 'left', MYTH_FONT, 'rgba(0,0,0,0.65)', 3);
+
+    // 상단 세그먼트 진행 바
+    const barX = 18, barY = 46, segGap = 6, totalSeg = np + 1, segW = (W - 36 - segGap * (totalSeg - 1)) / totalSeg;
+    for (let i = 0; i < totalSeg; i++) {
+      const sx = barX + i * (segW + segGap);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; rr(sx, barY, segW, 4, 2); ctx.fill();
+      const frac = i < T.page ? 1 : i === T.page ? Math.min(1, pt / dur) : 0;
+      if (frac > 0) { ctx.fillStyle = '#f2cc72'; rr(sx, barY, segW * frac, 4, 2); ctx.fill(); }
+    }
+
+    // 자막 장식선 & 시네마틱 자막
+    const subA = Math.min(1, Math.max(0, (pt - 0.35) / 0.65));
+    ctx.save(); ctx.globalAlpha = subA;
+    ctx.strokeStyle = 'rgba(235,200,120,0.42)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 140, H - 104); ctx.lineTo(W / 2 - 14, H - 104);
+    ctx.moveTo(W / 2 + 14, H - 104); ctx.lineTo(W / 2 + 140, H - 104); ctx.stroke();
+    ctx.fillStyle = '#f2cc72'; ctx.beginPath(); ctx.moveTo(W / 2, H - 109); ctx.lineTo(W / 2 + 5, H - 104); ctx.lineTo(W / 2, H - 99); ctx.lineTo(W / 2 - 5, H - 104); ctx.closePath(); ctx.fill();
+
+    const lines = P.lines || [];
+    const baseY = lines.length > 1 ? H - 74 : H - 56;
+    lines.forEach((line, idx) => {
+      const la = Math.min(1, Math.max(0, (pt - 0.35 - idx * 0.55) / 0.55));
+      ctx.save(); ctx.globalAlpha = la;
+      txt(line, W / 2, baseY + idx * 32 + (1 - la) * 6, 21, '#faf5e8', 'center', MYTH_FONT, 'rgba(0,0,0,0.9)', 5);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    // 하단 안내 및 컨트롤
+    if (T.paused) txt('일시정지됨 · ▶ 버튼으로 재생', W / 2, H - 16, 13, '#f2cc72', 'center', BODY_FONT);
+    else txt('터치 / Enter로 다음 컷 ▶', W - 22, H - 16, 13, 'rgba(255,245,220,0.6)', 'right', BODY_FONT);
+
+    // 캔버스 전체 터치 시 다음 컷 (버튼보다 먼저 등록해 버튼이 우선 처리되도록 함)
+    const advNext = () => taleAdvance(1);
+    uiButtons.push({ x: 0, y: 0, w: W, h: H, fn: advNext });
+    keyConfirm = advNext;
+
+    // 상단 우측 일시정지 / 건너뛰기 버튼
+    drawTalePillBtn(W - 186, 11, 44, 28, T.paused ? '▶' : '❚❚', () => { T.paused = !T.paused; });
+    drawTalePillBtn(W - 134, 11, 116, 28, '건너뛰기 ▶', taleStart, true);
+    if (T.page > 0) drawTalePillBtn(18, H - 34, 78, 24, '◀ 이전', () => taleAdvance(-1));
+
+    // 첫 장면 시작 시 깊은 어둠에서 서서히 열림
+    if (T.page === 0 && !T.prev && pt < 0.95) {
+      ctx.fillStyle = 'rgba(4,6,12,' + (1 - easeOut(pt / 0.95)) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
   } else {
     drawTaleFacts(t, T, D, S, pt);
-    if (pt < 0.45) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - pt / 0.45) + ')'; ctx.fillRect(0, 0, W, H); }
   }
 }
+
+function drawTalePillBtn(x, y, w, h, label, fn, gold) {
+  ctx.save();
+  ctx.fillStyle = gold ? 'rgba(216,178,99,0.26)' : 'rgba(12,16,28,0.68)';
+  rr(x, y, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = gold ? 'rgba(242,204,114,0.85)' : 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1.5; ctx.stroke();
+  txt(label, x + w / 2, y + h / 2 + 1, 14, gold ? '#ffe9b0' : '#f2f2f2', 'center', BODY_FONT);
+  ctx.restore();
+  uiButtons.push({ x, y, w, h, fn });
+}
+
+// 피날레: 「제주 신화 기록 · MYTHIC CODEX」 카드
 function drawTaleFacts(t, T, D, S, pt) {
-  tlGrad(0, H, '#fff6dc', '#ffe3a6');
-  for (let i = 0; i < 16; i++) sparkle(hash(i + 20) * W, hash(i + 31) * H, 5 + hash(i) * 6, Math.max(0, 0.35 + 0.35 * Math.sin(t * 2 + i)));
-  tlGod(S.godImg, 170, 500 + Math.sin(t * 2) * 4, 390, { glow: 'rgba(255,255,255,0.9)' });
-  ctx.fillStyle = '#fffdf3'; rr(340, 50, 590, 416, 22); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.fillStyle = '#e8453c'; rr(520, 28, 230, 52, 12); ctx.fill(); ctx.stroke(); txt('알아두기!', 635, 55, 30, '#fff', 'center', TITLE_FONT);
-  let y = 118;
-  D.facts.forEach((f, i) => {
-    const a = Math.min(1, Math.max(0, (pt - 0.4 - i * 0.6) * 2.5)); if (a <= 0) { return; }
-    const lines = tlWrap(f, 480, 22);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 12);
-    circ(376, y + 4, 16, S.godColor); ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(376, y + 4, 16, 0, 6.28); ctx.stroke(); txt(String(i + 1), 376, y + 5, 20, '#222', 'center', TITLE_FONT);
-    lines.forEach((l, k) => txt(l, 404, y + k * 28, 22, '#222', 'left'));
+  const lastP = D.pages[D.pages.length - 1];
+  drawTaleShot(T.st, lastP, (lastP.dur || 5.8) * 0.75 + Math.sin(t * 0.3) * 0.6, t, 1);
+
+  // 어두운 시네마틱 오버레이
+  ctx.fillStyle = 'rgba(7,10,20,0.74)'; ctx.fillRect(0, 0, W, H);
+  drawTaleFx(['starlight'], pt, t, D.palette ? D.palette[2] : '#ffd43b');
+
+  const panelA = easeOut(Math.min(1, pt / 0.6));
+  ctx.save(); ctx.globalAlpha = panelA;
+
+  // 좌측: 신 메달리온 + 타이틀
+  const gx = 195, gy = 250;
+  const glow = ctx.createRadialGradient(gx, gy, 18, gx, gy, 175);
+  glow.addColorStop(0, D.palette ? D.palette[2] : S.godColor);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.globalAlpha = 0.42 * panelA; circ(gx, gy, 175, glow); ctx.restore();
+
+  ctx.strokeStyle = 'rgba(242,204,114,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(gx, gy, 128, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(gx, gy, 138, t * 0.15, t * 0.15 + Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const gi = IMG['god_' + S.godImg];
+  if (gi && gi.width) {
+    const gh = 265, gw = gi.width * gh / gi.height;
+    ctx.drawImage(gi, gx - gw / 2, gy - gh / 2 + 8 + Math.sin(t * 2) * 4, gw, gh);
+  }
+  txt(D.chapter, gx, 404, 15, '#e8c474', 'center', MYTH_FONT);
+  txt(D.god, gx, 434, 34, '#fff8e8', 'center', MYTH_FONT, 'rgba(0,0,0,0.85)', 5);
+  txt(D.epithet, gx, 466, 15, 'rgba(245,220,165,0.88)', 'center', BODY_FONT);
+
+  // 우측: 먹빛·금박 신화 기록 패널
+  const px = 356, py = 46, pw = 568, ph = 398;
+  ctx.fillStyle = 'rgba(13,17,30,0.86)'; rr(px, py, pw, ph, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,200,120,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(235,200,120,0.22)'; ctx.lineWidth = 1; rr(px + 8, py + 8, pw - 16, ph - 16, 11); ctx.stroke();
+
+  txt('제주 신화 기록  ·  MYTHIC CODEX', px + pw / 2, py + 38, 19, '#f2cc72', 'center', MYTH_FONT);
+  ctx.strokeStyle = 'rgba(235,200,120,0.35)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(px + 42, py + 58); ctx.lineTo(px + pw - 42, py + 58); ctx.stroke();
+
+  let y = py + 92;
+  (D.codex || []).forEach((item, i) => {
+    const a = easeOut(Math.min(1, Math.max(0, (pt - 0.25 - i * 0.28) / 0.55)));
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a * panelA; ctx.translate(0, (1 - a) * 14);
+    ctx.fillStyle = 'rgba(235,200,120,0.18)'; rr(px + 34, y - 14, 88, 28, 14); ctx.fill();
+    ctx.strokeStyle = 'rgba(235,200,120,0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+    txt(item.label, px + 78, y + 1, 14, '#f7dc96', 'center', BODY_FONT);
+
+    const lines = tlWrap(item.text, pw - 172, 18, MYTH_FONT);
+    lines.forEach((l, k) => txt(l, px + 138, y + k * 27, 18, '#f4efe2', 'left', MYTH_FONT));
     ctx.restore();
-    y += Math.max(1, lines.length) * 28 + 26;
+    y += Math.max(1, lines.length) * 27 + 34;
   });
-  txt('※ 제주 신화는 마을과 굿마다 조금씩 다르게 전해져요.', 635, 444, 15, '#888', 'center');
-  button(W - 330, 476, 300, 54, '이야기 끝! 모험 시작', taleStart, { size: 24 });
-  uiButtons.unshift({ x: 0, y: 0, w: W, h: H, fn: () => { if (pt > 1.5) taleStart(); } });
-  keyConfirm = () => { if (pt > 1.5) taleStart(); };
+
+  txt('※ 제주 신화는 마을과 굿에 따라 다양한 전승으로 이어져 내려옵니다.', px + pw / 2, py + ph - 26, 13, 'rgba(210,205,195,0.62)', 'center', BODY_FONT);
+  ctx.restore();
+
+  // 하단 버튼: 다시 보기 & 모험 출격
+  drawTalePillBtn(356, 464, 152, 46, '↺ 다시 보기', () => startTale(T.st));
+  button(W - 310, 458, 274, 54, '모험 출격! ▶', taleStart, { size: 26, bg: '#f2cc72', fg: '#1b1408' });
+  keyConfirm = () => { if (pt > 0.6) taleStart(); };
 }
 
 // ================== 메인 루프 ==================
@@ -3194,11 +3257,11 @@ const FONT_SAMPLE = 'IBK 리부트 제주 플랜 누구로 싸울까? 이야기�
   'STAGE CLEAR! GAME OVER THE END 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
 function loadFonts() {
   if (!document.fonts) return Promise.resolve();
-  const jobs = [document.fonts.load('40px "Do Hyeon"', FONT_SAMPLE), document.fonts.load('22px "Jua"', FONT_SAMPLE)];
+  const jobs = [document.fonts.load('40px "Do Hyeon"', FONT_SAMPLE), document.fonts.load('22px "Jua"', FONT_SAMPLE), document.fonts.load('700 22px "Noto Serif KR"', '제1장 영등할망 제주 신화 기록 바람과 바다의 여신')];
   return Promise.race([Promise.all(jobs).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 3000))]);
 }
 Promise.all([loadSprites(), loadFonts()])
-  .then(() => setScene('title'));
+  .then(() => { setScene('title'); loadTaleStage(0); });
 </script>
 </body>
 </html>
