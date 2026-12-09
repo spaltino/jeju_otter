@@ -211,7 +211,7 @@ function iceOn() { return charKey === 'haedal' && has(1) && !has(2); }     // �
 function knightOn() { return charKey === 'sudal' && has(1); }   // 수달 기사의 방패
 const WEAPON4 = {
   sudal: { name: '광전사의 갑주', give: ['수달아, 이 광전사의 갑주를 입으렴! 몸은 바람처럼 날래지고, 어떤 공격도 반밖에 들어오지 않을 게다.'], desc: '이동 속도 1.5배 · 방어력 2배' },
-  haedal: { name: '광전사의 갑주 + 전설의 지팡이', give: ['해달아, 이 광전사의 갑주를 입으렴! 몸은 바람처럼 날래지고, 어떤 공격도 반밖에 들어오지 않을 게다.', '그리고 특별히 이 전설의 지팡이도 주마.', '너는 이제 더이상 약한 마법사가 아니라 이 세계의 최강자가 되었다.'], desc: '속도 1.5배·방어력 2배 / 휘두르기 +20·보라 레이저 +20·보라 운석 +40' }
+  haedal: { name: '광전사의 갑주 + 전설의 지팡이', give: ['해달아, 이 광전사의 갑주를 입으렴! 몸은 바람처럼 날래지고, 어떤 공격도 반밖에 들어오지 않을 게다.', '그리고 특별히 이 전설의 지팡이도 주마.', '너는 이제 더이상 약한 마법사가 아니라 이 세계의 최강자가 되었다.'], desc: '속도 1.5배·방어력 2배 / 휘두르기 +20 · 8방향 지옥의 불길(전 맵) · 보라 운석 +40' }
 };
 const WEAPON3 = {
   sudal: { name: '드래곤 슬레이어', give: '수달아, 이 전설의 검 드래곤 슬레이어를 받으렴! 칼날이 길어 두 배나 먼 적까지 베어 낼 게다.', desc: '칼 공격 거리 2배·공격력 +10 / 회오리 베기 범위 2배·공격력 +10' },
@@ -2565,7 +2565,19 @@ function updatePlay(dt) {
 
   // 마법탄
   for (const s of G.shots) {
-    s.x += s.vx * dt; s.life -= dt;
+    s.x += s.vx * dt; if (s.vy) s.y += s.vy * dt; s.life -= dt;
+    if (s.hellfire) {
+      s.len = Math.min(390, s.len + Math.hypot(s.vx, s.vy || 0) * dt * 0.72);
+      for (const e of G.enemies) {
+        if (e.state === 'dead' || s.hit.has(e)) continue;
+        if (Math.hypot((e.x - s.x) * 0.75, (e.y - s.y) * 1.4) < 88 + e.w / 2) {
+          s.hit.add(e); hurtEnemy(e, s.dmg, e.x >= P.x ? 1 : -1, 300);
+          for (let i = 0; i < 12; i++) G.fx.push({ type: 'spark', x: e.x + (Math.random() - 0.5) * 28, y: e.y - e.z - 55, vx: (Math.random() - 0.5) * 460, vy: -80 - Math.random() * 340, t: 0.48, col: ['#7b1cff', '#d94dff', '#ff75f5', '#ffffff'][i % 4] });
+        }
+      }
+      if (Math.random() < 0.75) G.fx.push({ type: 'spark', x: s.x + (Math.random() - 0.5) * 34, y: s.y - s.z + (Math.random() - 0.5) * 26, vx: -s.vx * 0.08 + (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 120, t: 0.36, col: ['#7b1cff', '#c94bff', '#ff75f5', '#ffffff'][Math.floor(Math.random() * 4)] });
+      continue;
+    }
     if (s.beam) {
       s.len = Math.min(s.purple ? 420 : 260, s.len + Math.abs(s.vx) * dt);
       for (const e of G.enemies) {
@@ -2624,6 +2636,16 @@ function updatePlay(dt) {
   }
   G.items = G.items.filter(i => !i.got && i.t < 12);
 
+  for (const f of G.fx) if (f.type === 'hellburst') {
+    const q = Math.min(1, (f.T - f.t) / (f.T * 0.72)), rad = easeOut(q) * W * 1.18, L = G.lock ? G.lockCam : G.cam;
+    for (const e of G.enemies) {
+      if (e.state === 'dead' || f.hit.has(e)) continue;
+      if (e.x > L - 60 && e.x < L + W + 60 && Math.hypot(e.x - f.x, (e.y - f.y) * 2.2) <= rad) {
+        f.hit.add(e); hurtEnemy(e, f.dmg, e.x >= f.x ? 1 : -1, 300);
+        for (let i = 0; i < 12; i++) G.fx.push({ type: 'spark', x: e.x + (Math.random() - 0.5) * 30, y: e.y - e.z - 55, vx: (Math.random() - 0.5) * 440, vy: -90 - Math.random() * 340, t: 0.48, col: ['#7b1cff', '#d94dff', '#ff75f5', '#ffffff'][i % 4] });
+      }
+    }
+  }
   for (const f of G.fx) if (f.type === 'firerain' && !f.hitDone && f.T - f.t > (f.meteor ? 0.7 : 0.4)) {
     f.hitDone = true; G.shake = 0.35; sfx('hit');
     const L = G.lock ? G.lockCam : G.cam;
@@ -2716,6 +2738,20 @@ function updateShield(dt) {
 }
 function fireball() {            // 해달: 큼직한 불덩이
   const P = G.P;
+  if (legendOn()) { // 전설의 지팡이(5판): 8방향으로 퍼지며 전 맵을 불태우는 보라색 지옥의 불길!
+    const sharedHit = new Set(), dmg = 23 + hBonus(5, 10, 30);
+    const L = G.lock ? G.lockCam : G.cam, pillars = [];
+    for (let i = 0; i < 18; i++) pillars.push({ x: L + 28 + Math.random() * (W - 56), y: GROUND_TOP + 14 + Math.random() * (GROUND_BOT - GROUND_TOP - 20), s: 0.75 + Math.random() * 0.65, ph: Math.random() * 6 });
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4, vx = Math.cos(a) * 1020, vy = Math.sin(a) * 340;
+      G.shots.push({ x: P.x + Math.cos(a) * 42, y: P.y + Math.sin(a) * 16, z: P.z + 96, vx, vy, r: 46, dmg, life: 0.88, maxLife: 0.88, fire: true, big: true, purple: true, hellfire: true, hit: sharedHit, len: 135 });
+    }
+    G.fx.push({ type: 'hellburst', x: P.x, y: P.y, z: P.z + 70, t: 0.74, T: 0.74, dmg, hit: sharedHit, pillars });
+    G.shake = Math.max(G.shake, 0.22);
+    P.rangedCD = 0.45; sfx('shot');
+    tone(155, 0.28, 'sawtooth', 0.06, 0.42); tone(460, 0.22, 'triangle', 0.055, 2.1);
+    return;
+  }
   if (fireOn()) {   // 파이어 완드: 직선의 모든 적을 꿰뚫는 불꽃 광선
     const IC = iceOn(), BO = boltFx(), LG = legendOn();
     G.shots.push({ x: P.x + P.dir * 100, y: P.y, z: P.z + 112, vx: P.dir * (BO || LG ? 1250 : 950), r: LG ? 44 : 34, dmg: 23 + hBonus(5, 10, 20), life: 0.9, fire: true, big: true, beam: true, ice: IC, bolt: BO, purple: LG, hit: new Set(), len: LG ? 160 : 110 });
@@ -2901,9 +2937,34 @@ function drawPlay(t) {
     ell(it.x + 3, it.y - 28 - b, 6, 3, '#3a8f45');
   } });
   for (const s of G.shots) ents.push({ y: s.y, draw: () => {
-    ell(s.x, s.y, s.r, s.r * 0.35, 'rgba(0,0,0,0.2)');
+    if (!s.hellfire) ell(s.x, s.y, s.r, s.r * 0.35, 'rgba(0,0,0,0.2)');
+    else if (s.y >= GROUND_TOP - 10) ell(s.x, Math.min(GROUND_BOT, s.y), s.r * 0.9, s.r * 0.25, 'rgba(155,40,255,0.28)');
     const cx = s.x, cy = s.y - s.z, dir = Math.sign(s.vx) || 1;
-    if (s.beam && s.bolt) {   // 번개 광선: 앞으로 내달리는 지그재그 번개
+    if (s.hellfire) {         // 전설의 지팡이(5판): 8방향 보라색 지옥의 불길
+      const L = s.len, ang = Math.atan2(s.vy || 0, s.vx), al = Math.min(1, s.life / 0.22), fl = Math.sin(gT * 55 + s.x * 0.03) * 6;
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(cx, cy); ctx.rotate(ang);
+      // 바깥쪽 심연 보라 불길 + 일렁이는 불꽃 혀
+      let g = ctx.createLinearGradient(-L, 0, 18, 0);
+      g.addColorStop(0, 'rgba(65,0,140,0)'); g.addColorStop(0.35, 'rgba(118,22,225,0.62)'); g.addColorStop(0.8, 'rgba(195,55,255,0.92)'); g.addColorStop(1, 'rgba(245,160,255,0.98)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-L, 0);
+      for (let i = 1; i <= 8; i++) { const xx = -L + (L + 14) * i / 8, w2 = (14 + 28 * (i / 8)) + Math.sin(gT * 42 + i * 1.9 + ang) * 9; ctx.lineTo(xx, -w2); }
+      ctx.lineTo(28, 0);
+      for (let i = 8; i >= 1; i--) { const xx = -L + (L + 14) * i / 8, w2 = (14 + 28 * (i / 8)) + Math.cos(gT * 38 + i * 2.1 + ang) * 9; ctx.lineTo(xx, w2); }
+      ctx.closePath(); ctx.fill();
+      // 중간 마젠타-보라 불꽃 코어
+      g = ctx.createLinearGradient(-L * 0.9, 0, 14, 0); g.addColorStop(0, 'rgba(220,120,255,0)'); g.addColorStop(0.55, 'rgba(235,130,255,0.85)'); g.addColorStop(1, '#ffffff');
+      ctx.fillStyle = g; rr(-L * 0.88, -16 - fl * 0.4, L * 0.88 + 14, 32 + fl * 0.8, 16); ctx.fill();
+      // 중심 백열 심지 + 보라 번개 궤적
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(-L * 0.65, -5, L * 0.65 + 10, 10, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(245,195,255,0.9)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); for (let i = 0; i <= 8; i++) { const x2 = -L + L * i / 8, y2 = (i % 2 ? 1 : -1) * (20 + Math.sin(gT * 45 + i * 3) * 14); i ? ctx.lineTo(x2, y2) : ctx.moveTo(x2, y2); } ctx.stroke();
+      // 선단 화염구 폭발 빛
+      const hg = ctx.createRadialGradient(10, 0, 2, 10, 0, 74);
+      hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.28, '#f5c2ff'); hg.addColorStop(0.62, 'rgba(160,40,255,0.82)'); hg.addColorStop(1, 'rgba(85,0,170,0)');
+      circ(10, 0, 74, hg);
+      ctx.restore();
+    } else if (s.beam && s.bolt) {   // 번개 광선: 앞으로 내달리는 지그재그 번개
       const L = s.len;
       ctx.save(); ctx.translate(cx, cy); ctx.scale(dir, 1);
       const g0 = ctx.createLinearGradient(-L, 0, 0, 0); g0.addColorStop(0, 'rgba(255,220,60,0)'); g0.addColorStop(1, 'rgba(255,220,60,0.35)'); ctx.fillStyle = g0; rr(-L, -26, L + 10, 52, 26); ctx.fill();
@@ -3164,6 +3225,46 @@ function drawPlay(t) {
       ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(L + 16, 0); ctx.stroke();
       for (let i = 0; i < 6; i++) { const x = L * (0.3 + i * 0.12), fh = 14 + Math.sin(gT * 40 + i) * 6; ctx.fillStyle = i % 2 ? '#ffd54a' : '#ff4a1a'; ctx.beginPath(); ctx.moveTo(x - 8, -8); ctx.lineTo(x, -8 - fh); ctx.lineTo(x + 8, -8); ctx.fill(); }
       ctx.restore();
+    } else if (f.type === 'hellburst') {       // 5판 해달: 8방향 보라 지옥의 불길 마법진 + 전 맵 불길 분출
+      const el = f.T - f.t, q = Math.min(1, el / f.T), al = Math.min(1, f.t / 0.25), L = G.lock ? G.lockCam : G.cam;
+      // 화면 전체 보라색 지옥불 섬광
+      ctx.save(); ctx.globalAlpha = Math.sin(q * Math.PI) * 0.24;
+      const sg = ctx.createLinearGradient(L, 0, L, H); sg.addColorStop(0, '#2a005c'); sg.addColorStop(0.65, '#7e1cff'); sg.addColorStop(1, '#d84dff');
+      ctx.fillStyle = sg; ctx.fillRect(L, 0, W, H); ctx.restore();
+      // 시전자 발밑 8각 마법진 + 확산 충격파
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(f.x, f.y);
+      const rx = 50 + easeOut(q) * W * 0.95, ry = 18 + easeOut(q) * 165;
+      ctx.strokeStyle = 'rgba(230,140,255,0.88)'; ctx.lineWidth = 6 * al;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(140,40,255,0.55)'; ctx.lineWidth = 14 * al;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.92, ry * 0.92, 0, 0, Math.PI * 2); ctx.stroke();
+      // 8각 보라 마법 별
+      ctx.save(); ctx.scale(1, 0.34); ctx.rotate(el * 2.6);
+      const mr = 95 + easeOut(q) * 130;
+      ctx.strokeStyle = '#f2c4ff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, mr, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + k * Math.PI / 4; i ? ctx.lineTo(Math.cos(a) * mr, Math.sin(a) * mr) : ctx.moveTo(Math.cos(a) * mr, Math.sin(a) * mr); }
+        ctx.closePath(); ctx.stroke();
+      }
+      ctx.restore(); ctx.restore();
+      // 전 맵 지면에서 치솟는 보라색 지옥불 기둥들
+      for (const pl of (f.pillars || [])) {
+        const distQ = Math.hypot(pl.x - f.x, (pl.y - f.y) * 2.2) / (W * 1.05);
+        const pq = (q - distQ * 0.42) / 0.58;
+        if (pq <= 0 || pq >= 1) continue;
+        const h2 = Math.sin(pq * Math.PI) * 125 * pl.s, w2 = (22 + Math.sin(pq * Math.PI) * 18) * pl.s, sway = Math.sin(gT * 28 + pl.ph) * 9;
+        ctx.save(); ctx.globalAlpha = Math.sin(pq * Math.PI) * 0.92;
+        ell(pl.x, pl.y, w2 * 1.4, w2 * 0.35, 'rgba(150,40,255,0.55)');
+        const fg = ctx.createLinearGradient(pl.x, pl.y, pl.x, pl.y - h2);
+        fg.addColorStop(0, '#5a00b8'); fg.addColorStop(0.5, '#c93bff'); fg.addColorStop(1, '#fff0ff');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.moveTo(pl.x - w2, pl.y); ctx.quadraticCurveTo(pl.x - w2 * 0.8 + sway * 0.5, pl.y - h2 * 0.55, pl.x + sway, pl.y - h2); ctx.quadraticCurveTo(pl.x + w2 * 0.8 + sway * 0.5, pl.y - h2 * 0.55, pl.x + w2, pl.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,245,255,0.85)';
+        ctx.beginPath(); ctx.moveTo(pl.x - w2 * 0.42, pl.y); ctx.quadraticCurveTo(pl.x + sway * 0.4, pl.y - h2 * 0.65, pl.x + sway * 0.7, pl.y - h2 * 0.72); ctx.quadraticCurveTo(pl.x + w2 * 0.42, pl.y - h2 * 0.35, pl.x + w2 * 0.42, pl.y); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
     } else if (f.type === 'firerain' && f.meteor) {  // 보라 운석
       const el = f.T - f.t, L = G.lock ? G.lockCam : G.cam;
       ctx.save(); ctx.globalAlpha = Math.min(0.55, el * 1.6, f.t); const sg = ctx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, 'rgba(40,0,80,1)'); sg.addColorStop(1, 'rgba(120,40,200,0.35)'); ctx.fillStyle = sg; ctx.fillRect(L, 0, W, H); ctx.restore();
