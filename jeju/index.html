@@ -974,6 +974,7 @@ function loadSprites() {
   for (const n of ['octo', 'puffer', 'kraken', 'shark', 'boar2', 'crow2', 'dok2', 'blackpig', 'fox', 'cloud3', 'panda', 'kanga', 'achil', 'kratos', 'cerb', 'harbang', 'hawk', 'icearch', 'dragon', 'zeus', 'flytrap', 'haiske', 'rulk', 'zhands']) { const im = new Image(); im.src = 'img/en_' + n + '.png'; IMG['en_' + n] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
   for (const id of ['sudal_swordF', 'haedal_bodyF', 'haedal_tailF', 'haedal_footlF', 'haedal_footrF', 'sudal_shieldK', 'haedal_bodyI', 'haedal_tailI', 'haedal_footlI', 'haedal_footrI', 'sudal_swordD', 'haedal_bodyL', 'haedal_tailL', 'haedal_footlL', 'haedal_footrL', 'sudal_swordA', 'sudal_shieldA', 'sudal_tailA', 'sudal_bodyA', 'sudal_footA', 'haedal_bodyA', 'haedal_tailA', 'haedal_footlA', 'haedal_footrA']) { const im = new Image(); im.src = 'img/' + id + '.png'; IMG[id] = im; jobs.push(new Promise(r => { im.onload = () => { TINT[id] = makeTint(im); r(); }; im.onerror = r; })); }
   for (let i = 0; i < 5; i++) { const im = new Image(); im.src = 'img/god_' + i + '.png'; IMG['god_' + i] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
+  { const im = new Image(); im.src = 'img/seolmundae_hand.png'; IMG['seolmundae_hand'] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
   return Promise.all(jobs);
 }
 function makeTint(img) {
@@ -3888,19 +3889,30 @@ function drawEnding(t) {
   // 한라산과 섬
   hallasan(W / 2, 410, 1100, 170, '#4f9a5a', '#ffffff');
   ell(W / 2, 430, 620, 54, '#5aa860'); ell(W / 2 - 330, 470, 360, 60, '#4f9a5a'); ell(W / 2 + 340, 470, 360, 60, '#4f9a5a');
-  // 손바닥 (최종 엔딩에서는 손바닥 없이 반짝이며 떠오른다)
+  // 설문대할망의 거대한 손바닥 (최종 엔딩에서는 손바닥 없이 반짝이며 떠오른다)
   const py = 440 + (1 - hnd) * 150, fin0 = endingMode === 'final';
-  if (fin0) { const lg = ctx.createRadialGradient(W / 2 + 10, py + 6, 10, W / 2 + 10, py + 6, 210); lg.addColorStop(0, 'rgba(255,250,210,0.85)'); lg.addColorStop(1, 'rgba(255,250,210,0)'); ell(W / 2 + 10, py + 8, 210, 46, lg); for (let i = 0; i < 10; i++) sparkle(W / 2 - 170 + i * 38, py + 18 + Math.sin(t * 3 + i) * 10, 4 + (i % 3) * 2, 0.6 + 0.4 * Math.sin(t * 4 + i)); }
-  if (!fin0) {
-  ctx.fillStyle = '#e0bc98'; ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-20, 560); ctx.quadraticCurveTo(80, py + 60, W / 2 - 240, py + 14); ctx.lineTo(W / 2 - 240, py + 60); ctx.quadraticCurveTo(80, py + 140, 40, 560); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f2d4b2';
-  [[0, -8, 0.25], [1, 18, 0.08], [2, 44, -0.08], [3, 70, -0.22]].forEach(f => { ctx.save(); ctx.translate(W / 2 + 190, py + 6 + f[1] * 0.4); ctx.rotate(f[2]); rr(0, -16, 140 - f[0] * 8, 34, 17); ctx.fill(); ctx.stroke(); ctx.restore(); });
-  ctx.beginPath(); ctx.ellipse(W / 2, py + 12, 250, 46, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = 'rgba(122,90,58,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2 - 160, py + 22); ctx.quadraticCurveTo(W / 2 - 40, py + 44, W / 2 + 60, py + 20); ctx.moveTo(W / 2 - 100, py + 34); ctx.quadraticCurveTo(W / 2, py + 52, W / 2 + 120, py + 30); ctx.stroke();
+  if (fin0) {
+    const lg = ctx.createRadialGradient(W / 2 + 10, py + 6, 10, W / 2 + 10, py + 6, 210);
+    lg.addColorStop(0, 'rgba(255,250,210,0.85)'); lg.addColorStop(1, 'rgba(255,250,210,0)');
+    ell(W / 2 + 10, py + 8, 210, 46, lg);
+    for (let i = 0; i < 10; i++) sparkle(W / 2 - 170 + i * 38, py + 18 + Math.sin(t * 3 + i) * 10, 4 + (i % 3) * 2, 0.6 + 0.4 * Math.sin(t * 4 + i));
+    drawOtter('sudal', W / 2 - 70, py - 4, 130, { dir: 1, pose: 'win', t });
+    drawOtter('haedal', W / 2 + 90, py, 124, { dir: -1, pose: 'win', t: t + 0.3 });
+  } else {
+    const handY = 198 + (1 - hnd) * 250 + Math.sin(t * 1.8) * 3;
+    const hg = ctx.createRadialGradient(485, handY + 210, 20, 485, handY + 210, 260);
+    hg.addColorStop(0, 'rgba(255,242,195,0.58)'); hg.addColorStop(1, 'rgba(255,242,195,0)');
+    circ(485, handY + 210, 260, hg);
+    const him = IMG['seolmundae_hand'];
+    if (him && him.width) ctx.drawImage(him, 0, handY, W, 400);
+    // 손바닥 안쪽에 수달·해달 착지 그림자 & 환호 포즈
+    const sx = 430, sy = handY + 228, hx2 = 548, hy2 = handY + 216;
+    ell(sx, sy + 2, 40, 10, 'rgba(92,48,22,0.28)');
+    ell(hx2, hy2 + 2, 38, 10, 'rgba(92,48,22,0.28)');
+    drawOtter('sudal', sx, sy, 124, { dir: 1, pose: 'win', t });
+    drawOtter('haedal', hx2, hy2, 118, { dir: -1, pose: 'win', t: t + 0.3 });
+    for (let i = 0; i < 8; i++) sparkle(310 + i * 62, handY + 115 + Math.sin(t * 2.6 + i * 1.4) * 28, 3 + (i % 3) * 2, 0.45 + 0.45 * Math.sin(t * 3.5 + i));
   }
-  drawOtter('sudal', W / 2 - 70, py - 4, 130, { dir: 1, pose: 'win', t });
-  drawOtter('haedal', W / 2 + 90, py, 124, { dir: -1, pose: 'win', t: t + 0.3 });
   const fin = endingMode === 'final';
   txt('제주에 평화가 돌아왔다' + (fin ? '!' : '…?'), W / 2, 46, 46, '#fff', 'center', TITLE_FONT, '#1d3557', 9);
   ctx.fillStyle = 'rgba(255,255,255,0.72)'; rr(W / 2 - 250, 74, 500, 36, 18); ctx.fill();
@@ -3914,7 +3926,7 @@ function drawEnding(t) {
     if (sceneT > 5) drawCredits(sceneT - 5);
     button(W - 180, 14, 160, 46, '처음으로', () => setScene('title'), { size: 20 });
     keyConfirm = () => { if (sceneT > 3.5) setScene('title'); };
-  } else if (sceneT > 4) {
+  } else if (sceneT > 6.2) {
     ctx.fillStyle = 'rgba(10,10,30,0.6)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fffdf3'; rr(W / 2 - 330, 120, 660, 270, 20); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 5; ctx.stroke();
     txt('앗차!', W / 2, 176, 64, '#e8453c', 'center', TITLE_FONT, '#fff', 8);
