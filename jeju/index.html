@@ -4256,20 +4256,23 @@ function drawTaleFx(fxList, pt, t, accent) {
 }
 
 // 2.5D 카메라 워크가 적용된 단일 컷 렌더링
-function drawTaleShot(st, P, pt, t, alpha) {
+const TALE_TOP = 58;
+function drawTaleShot(st, P, pt, t, alpha, topPad) {
+  topPad = topPad || 0;
+  const vh = H - topPad;
   const D = TALES[st], S = STAGES[st], im = TALE_IMG[P.art];
   const dur = P.dur || 5.8;
   const q = Math.min(1, Math.max(0, pt / dur));
   const sm = 0.5 - 0.5 * Math.cos(q * Math.PI);
   const p = 0.65 * q + 0.35 * sm;
 
-  let sc = 1.06, dx = 0, dy = 0;
-  if (P.cam === 'zoomIn') { sc = 1.03 + 0.14 * p; dx = -10 * p; dy = -6 * p; }
-  else if (P.cam === 'zoomOut') { sc = 1.18 - 0.14 * p; dx = 10 * (1 - p); dy = -6 * (1 - p); }
-  else if (P.cam === 'panRight') { sc = 1.14; dx = 44 - 88 * p; dy = -4 * Math.sin(p * Math.PI); }
-  else if (P.cam === 'panLeft') { sc = 1.14; dx = -44 + 88 * p; dy = -4 * Math.sin(p * Math.PI); }
-  else if (P.cam === 'tiltUp') { sc = 1.15; dx = Math.sin(p * Math.PI) * 8; dy = -28 + 56 * p; }
-  else if (P.cam === 'dramaticPush') { sc = 1.03 + 0.18 * easeOut(q); dy = -8 * p; }
+  let sc = 1.05, dx = 0, dy = 0;
+  if (P.cam === 'zoomIn') { sc = 1.02 + 0.10 * p; dx = -10 * p; dy = -4 * p; }
+  else if (P.cam === 'zoomOut') { sc = 1.12 - 0.10 * p; dx = 10 * (1 - p); dy = -4 * (1 - p); }
+  else if (P.cam === 'panRight') { sc = 1.10; dx = 38 - 76 * p; dy = -3 * Math.sin(p * Math.PI); }
+  else if (P.cam === 'panLeft') { sc = 1.10; dx = -38 + 76 * p; dy = -3 * Math.sin(p * Math.PI); }
+  else if (P.cam === 'tiltUp') { sc = 1.09; dx = Math.sin(p * Math.PI) * 6; dy = -12 + 20 * p; }
+  else if (P.cam === 'dramaticPush') { sc = 1.02 + 0.12 * easeOut(q); dy = -5 * p; }
 
   // 미세 숨쉬기 + 임팩트 흔들림
   dy += Math.sin(t * 0.85) * 2.2;
@@ -4280,11 +4283,14 @@ function drawTaleShot(st, P, pt, t, alpha) {
 
   ctx.save();
   ctx.globalAlpha = alpha;
+  if (topPad > 0) { ctx.beginPath(); ctx.rect(0, topPad, W, vh); ctx.clip(); }
   if (im && im._ok && im.naturalWidth > 0) {
     const iw = im.naturalWidth, ih = im.naturalHeight;
-    const base = Math.max(W / iw, H / ih) * sc;
+    const base = Math.max(W / iw, vh / ih) * sc;
     const dw = iw * base, dh = ih * base;
-    ctx.drawImage(im, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
+    const ix = Math.min(0, Math.max(W - dw, (W - dw) / 2 + dx));
+    const iy = Math.min(topPad, Math.max(H - dh, topPad + (vh - dh) * (topPad ? 0.06 : 0.5) + dy));
+    ctx.drawImage(im, ix, iy, dw, dh);
   } else {
     // 일러스트 미생성 스테이지용 시네마틱 대기 배경 (신 일러스트 + 신화 팔레트)
     const pal = D.palette || ['#101828', '#243b55', '#ffd43b'];
@@ -4337,20 +4343,23 @@ function drawTale(t) {
     if (T.prev && T.transT < fadeDur) {
       const k = easeOut(T.transT / fadeDur);
       const prevP = D.pages[T.prev.page];
-      drawTaleShot(T.st, prevP, T.prev.pt + T.transT * 0.5, t, 1 - k);
-      drawTaleShot(T.st, P, pt, t, k);
+      drawTaleShot(T.st, prevP, T.prev.pt + T.transT * 0.5, t, 1 - k, TALE_TOP);
+      drawTaleShot(T.st, P, pt, t, k, TALE_TOP);
       // 컷 전환 시 은은한 신화 빛 번짐
       const bloom = Math.sin(k * Math.PI) * 0.16;
-      ctx.fillStyle = 'rgba(255,238,200,' + bloom + ')'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,238,200,' + bloom + ')'; ctx.fillRect(0, TALE_TOP, W, H - TALE_TOP);
     } else {
       T.prev = null;
-      drawTaleShot(T.st, P, pt, t, 1);
+      drawTaleShot(T.st, P, pt, t, 1, TALE_TOP);
     }
 
-    // 상·하단 시네마틱 레터박스 그라디언트
-    const topG = ctx.createLinearGradient(0, 0, 0, 78);
-    topG.addColorStop(0, 'rgba(6,9,18,0.88)'); topG.addColorStop(0.62, 'rgba(6,9,18,0.52)'); topG.addColorStop(1, 'rgba(6,9,18,0)');
-    ctx.fillStyle = topG; ctx.fillRect(0, 0, W, 78);
+    // 상단 전용 헤더 바 (영상과 분리해 상단 텍스트가 그림을 가리지 않음)
+    ctx.fillStyle = '#070a14'; ctx.fillRect(0, 0, W, TALE_TOP);
+    ctx.strokeStyle = 'rgba(235,200,120,0.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, TALE_TOP); ctx.lineTo(W, TALE_TOP); ctx.stroke();
+    const topFade = ctx.createLinearGradient(0, TALE_TOP, 0, TALE_TOP + 22);
+    topFade.addColorStop(0, 'rgba(6,9,18,0.52)'); topFade.addColorStop(1, 'rgba(6,9,18,0)');
+    ctx.fillStyle = topFade; ctx.fillRect(0, TALE_TOP, W, 22);
 
     const botG = ctx.createLinearGradient(0, H - 150, 0, H);
     botG.addColorStop(0, 'rgba(6,9,18,0)'); botG.addColorStop(0.32, 'rgba(6,9,18,0.72)'); botG.addColorStop(1, 'rgba(6,9,18,0.95)');
