@@ -1771,84 +1771,115 @@ function drawCosPart(id, t, opts) {
     ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(7, -8); ctx.lineTo(0, 4); ctx.lineTo(-7, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
     sparkle(0, -24, 9 + Math.sin(t * 7) * 2.5, 0.95);
   } else if (id === 'back_vip_wings') {
-    if (opts.icon) { ctx.scale(0.68, 0.68); ctx.translate(16, 12); }
-    // 1) 일만팔천 신의 회전 황금 광배 (Sacred Sun-Halo Mandala)
-    const hx = opts.icon ? -36 : 92, hy = opts.icon ? -14 : -78;
+    if (opts.icon) { ctx.scale(0.58, 0.58); ctx.translate(-34, 2); }
+    const flap = Math.sin(t * 7.2) * 0.14;
+    // 우아하게 위·뒤로 뻗는 깃털 그리기 (어깨 관절 (0,0)에서 -x 방향으로 뻗음, 양수 각도 = 위·뒤!)
+    const drawWing = (flipX, scX, scY, flp) => {
+      ctx.save();
+      ctx.scale(flipX * scX, scY);
+      ctx.rotate(flp);
+      // 1단: 외곽 5장 선셋 골드→로즈→라벤더 주깃털 (아래에서 위로 겹쳐 쌓기)
+      const wCols1 = ['#fff4a3', '#ffd24a', '#ff9b42', '#ff6e9c', '#c77dff'];
+      const ang1 = [0.62, 0.40, 0.19, -0.02, -0.23];
+      const len1 = [208, 188, 166, 144, 122];
+      for (let i = 4; i >= 0; i--) {
+        ctx.save(); ctx.rotate(ang1[i]);
+        const L = len1[i], Wf = 25 - i * 1.4;
+        ctx.fillStyle = wCols1[i]; ctx.strokeStyle = '#3b1e08'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-L * 0.54, -Wf * 1.15, -L, -Wf * 0.22);
+        ctx.quadraticCurveTo(-L * 0.86, Wf * 0.78, -L * 0.34, Wf * 0.62);
+        ctx.quadraticCurveTo(-L * 0.12, Wf * 0.40, 0, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(-L * 0.5, -Wf * 0.22, -L * 0.86, -Wf * 0.12); ctx.stroke();
+        ctx.restore();
+      }
+      // 2단: 내곽 4장 진주빛·하늘빛 이리데슨트 보조깃털
+      const ang2 = [0.52, 0.29, 0.07, -0.15];
+      const len2 = [138, 124, 108, 92];
+      for (let i = 3; i >= 0; i--) {
+        ctx.save(); ctx.rotate(ang2[i]);
+        const L = len2[i], Wf = 19 - i * 1.1;
+        ctx.fillStyle = i % 2 ? '#e6fbff' : '#fffdf0'; ctx.strokeStyle = '#4e6291'; ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-L * 0.52, -Wf * 1.05, -L, -Wf * 0.18);
+        ctx.quadraticCurveTo(-L * 0.84, Wf * 0.72, -L * 0.32, Wf * 0.56);
+        ctx.quadraticCurveTo(-L * 0.1, Wf * 0.36, 0, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      // 3단: 어깨 황금 문양 방패장식 + 루비 보석
+      ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(-14, -4, 24, 30, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      circ(-14, -4, 10, '#ff3366'); ctx.stroke();
+      circ(-17, -7, 3.2, 'rgba(255,255,255,0.85)');
+      ctx.restore();
+    };
+
+    // 1) 일만팔천 신의 회전 황금 광배 (Sacred Sun-Halo Mandala — 머리·어깨 뒤로 찬란하게!)
+    const hx = opts.icon ? 0 : 108, hy = opts.icon ? -12 : -92;
     ctx.save(); ctx.translate(hx, hy);
-    const sg = ctx.createRadialGradient(0, 0, 16, 0, 0, 152);
-    sg.addColorStop(0, 'rgba(255,248,180,0.88)');
-    sg.addColorStop(0.55, 'rgba(255,192,48,0.44)');
+    const sg = ctx.createRadialGradient(0, 0, 18, 0, 0, 162);
+    sg.addColorStop(0, 'rgba(255,248,185,0.9)');
+    sg.addColorStop(0.55, 'rgba(255,192,48,0.46)');
     sg.addColorStop(1, 'rgba(255,140,30,0)');
-    circ(0, 0, 152, sg);
-    // 12갈래 회전 태양 광선
+    circ(0, 0, 162, sg);
     ctx.save(); ctx.rotate(t * 0.42);
     for (let i = 0; i < 12; i++) {
       ctx.rotate(Math.PI / 6);
       ctx.fillStyle = i % 2 ? 'rgba(255,224,82,0.92)' : 'rgba(255,168,36,0.78)';
       ctx.strokeStyle = 'rgba(180,95,0,0.45)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-9, -58); ctx.lineTo(0, i % 2 ? -142 : -118); ctx.lineTo(9, -58); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9, -62); ctx.lineTo(0, i % 2 ? -148 : -124); ctx.lineTo(9, -62); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
-    // 이중 황금 신성 고리 + 8개 보주
     ctx.strokeStyle = '#ffe56b'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 82, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#ff9d1a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
     for (let i = 0; i < 8; i++) {
       const a = -t * 0.65 + i * Math.PI / 4;
-      const bx = Math.cos(a) * 88, by = Math.sin(a) * 88;
+      const bx = Math.cos(a) * 96, by = Math.sin(a) * 96;
       ctx.fillStyle = i % 2 ? '#fff7bd' : '#ff6f9c'; ctx.strokeStyle = '#6b3600'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
 
     // 2) 하늘하늘 펄럭이는 선녀 비단 천의 (Celestial Silk Ribbons)
-    const w1 = Math.sin(t * 4.5) * 20, w2 = Math.cos(t * 4.0) * 18;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,95,140,0.82)'; ctx.lineWidth = 18;
+    const w1 = Math.sin(t * 4.5) * 18, w2 = Math.cos(t * 4.0) * 16;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,95,140,0.82)'; ctx.lineWidth = 16;
     ctx.beginPath();
-    ctx.moveTo(10, -28);
-    ctx.bezierCurveTo(-60, -96 + w1, -148, -36 + w2, -196, 48 + w1);
+    ctx.moveTo(opts.icon ? -16 : 6, -12);
+    ctx.bezierCurveTo(-56, -72 + w1, -138, -20 + w2, -186, 56 + w1);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,235,140,0.9)'; ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(255,235,140,0.9)'; ctx.lineWidth = 5;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(110,215,255,0.78)'; ctx.lineWidth = 14;
+    ctx.strokeStyle = 'rgba(110,215,255,0.78)'; ctx.lineWidth = 13;
     ctx.beginPath();
-    ctx.moveTo(4, 18);
-    ctx.bezierCurveTo(-56, 68 + w2, -134, 128 + w1, -182, 92 + w2);
+    ctx.moveTo(opts.icon ? 16 : 12, 16);
+    ctx.bezierCurveTo(-48, 68 + w2, -124, 120 + w1, -174, 88 + w2);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,250,210,0.85)'; ctx.lineWidth = 4.5;
+    ctx.strokeStyle = 'rgba(255,250,210,0.85)'; ctx.lineWidth = 4;
     ctx.stroke();
     ctx.restore();
 
-    // 3) 3단 무지개·황금 봉황 천사 날개!
-    const flap = Math.sin(t * 7.5) * 0.16;
-    ctx.save(); ctx.translate(-6, -12); ctx.rotate(flap);
-    // 1단 (외곽 선셋 골드·로즈 대형 깃털 5장)
-    const wCols1 = ['#fff4a3', '#ffd24a', '#ff9b42', '#ff6e9c', '#c77dff'];
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = wCols1[i]; ctx.strokeStyle = '#3b1e08'; ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.ellipse(-86 - i * 8, -74 + i * 32, 98 - i * 8, 22, -0.44 + i * 0.21, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+    // 3) 양쪽 쌍둥이 봉황·천사 날개 (올바른 방향: 어깨에서 위·바깥쪽으로 활짝 펼침!)
+    if (opts.icon) {
+      // 아이콘에서는 광배 양옆으로 좌우 대칭 쌍날개!
+      ctx.save(); ctx.translate(-12, 8); drawWing(1, 0.72, 0.72, flap); ctx.restore();
+      ctx.save(); ctx.translate(12, 8);  drawWing(-1, 0.72, 0.72, flap); ctx.restore();
+    } else {
+      // 먼 쪽 날개 (캐릭터 반대편 어깨 뒤로 우아하게 펼쳐짐)
+      ctx.save(); ctx.translate(154, -24); drawWing(-1, 0.72, 0.78, flap * 0.9); ctx.restore();
+      // 가까운 쪽 메인 날개 (등에서 위·뒤쪽으로 웅장하게 펼쳐짐!)
+      ctx.save(); ctx.translate(6, -12); drawWing(1, 1.0, 1.0, flap); ctx.restore();
+      // 날개 끝 흩날리는 황금 별빛
+      sparkle(-166, -118 + Math.sin(t * 5) * 12, 13 + Math.sin(t * 7) * 3, 0.95);
+      sparkle(252, -106 + Math.cos(t * 4.5) * 12, 11 + Math.cos(t * 6) * 3, 0.9);
     }
-    // 2단 (진주빛·하늘빛 이리데슨트 중형 깃털 4장)
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i % 2 ? '#e6fbff' : '#fffdf0'; ctx.strokeStyle = '#4e6291'; ctx.lineWidth = 3.8;
-      ctx.beginPath();
-      ctx.ellipse(-62 - i * 6, -46 + i * 27, 68 - i * 6, 17, -0.34 + i * 0.2, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-    }
-    // 3단 (어깨 황금 문양 방패장식 + 보석)
-    ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(-18, -12, 26, 36, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    circ(-18, -12, 11, '#ff3366'); ctx.stroke();
-    circ(-21, -15, 3.5, 'rgba(255,255,255,0.85)');
-    ctx.restore();
-    // 날개 끝 흩날리는 황금 별깃털
-    sparkle(-162, -74 + Math.sin(t * 5) * 14, 13 + Math.sin(t * 7) * 3, 0.95);
-    sparkle(-176, 32 + Math.cos(t * 4.5) * 14, 11 + Math.cos(t * 6) * 3, 0.9);
   } else if (id === 'aura_vip_galaxy') {
     const rx = opts.icon ? 36 : 168, ry = opts.icon ? 28 : 146;
     // 기울어진 황금 우주 오로라 링
