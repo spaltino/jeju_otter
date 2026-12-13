@@ -12,10 +12,54 @@
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;
     image-rendering:auto;}
   canvas.rot{transform:translate(-50%,-50%) rotate(90deg);}
+  #codeModal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+    background:rgba(10,16,38,0.78);backdrop-filter:blur(6px);padding:16px;box-sizing:border-box;
+    font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;touch-action:auto;}
+  #codeModal.open{display:flex;}
+  .cm-card{position:relative;width:min(440px,94vw);background:linear-gradient(165deg,#fffdf5 0%,#fff3d1 55%,#ffe8ba 100%);
+    border:4px solid #2b1a06;border-radius:24px;padding:24px 22px 20px;box-sizing:border-box;text-align:center;
+    box-shadow:0 18px 50px rgba(0,0,0,0.55),0 0 0 3px rgba(255,212,59,0.55) inset;color:#24190a;
+    animation:cmPop .22s cubic-bezier(.2,1.25,.4,1);}
+  @keyframes cmPop{from{transform:scale(.9);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .cm-close{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:2.5px solid #2b1a06;
+    background:#fff;color:#2b1a06;font-size:18px;font-weight:700;cursor:pointer;line-height:1;}
+  .cm-badge{display:inline-block;padding:4px 14px;border-radius:999px;background:linear-gradient(90deg,#3b1d7a,#7b3fe4);
+    color:#ffe885;font-size:13px;border:2px solid #2b1a06;margin-bottom:8px;letter-spacing:0.3px;}
+  .cm-title{margin:2px 0 8px;font-family:"Do Hyeon","Jua",sans-serif;font-size:26px;color:#2b1a06;font-weight:400;}
+  .cm-desc{margin:0 0 14px;font-size:14.5px;line-height:1.5;color:#5a4122;}
+  .cm-desc b{color:#c95e00;}
+  .cm-input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:3px solid #2b1a06;
+    background:#fff;font-family:"Do Hyeon","Jua",sans-serif;font-size:22px;text-align:center;color:#222;
+    letter-spacing:2px;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto;}
+  .cm-input:focus{border-color:#d97706;box-shadow:0 0 0 4px rgba(255,180,40,0.35);}
+  .cm-msg{min-height:22px;margin:9px 0 10px;font-size:14px;color:#c92a2a;}
+  .cm-msg.ok{color:#1d7a3c;font-size:15px;}
+  .cm-btn{width:100%;padding:12px 16px;border-radius:14px;border:3px solid #2b1a06;cursor:pointer;
+    font-family:"Do Hyeon","Jua",sans-serif;font-size:20px;color:#24190a;
+    background:linear-gradient(180deg,#ffe46b,#ffb822);box-shadow:0 4px 0 #2b1a06;transition:transform .08s;}
+  .cm-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2b1a06;}
+  .cm-sep{margin:13px 0 10px;font-size:12.5px;color:#7a6140;}
+  .cm-link{display:block;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:3px solid #2b1a06;
+    background:linear-gradient(180deg,#ff9a2e,#f06b12);color:#fff;text-decoration:none;
+    font-family:"Do Hyeon","Jua",sans-serif;font-size:18px;box-shadow:0 4px 0 #2b1a06;}
+  .cm-link:active{transform:translateY(2px);box-shadow:0 2px 0 #2b1a06;}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="codeModal" role="dialog" aria-modal="true" aria-labelledby="cmTitle">
+  <div class="cm-card">
+    <button type="button" class="cm-close" id="cmClose" aria-label="닫기">✕</button>
+    <div class="cm-badge">👑 후원자 VIP 전설 특전</div>
+    <h2 class="cm-title" id="cmTitle">후원 감사 코드 입력</h2>
+    <p class="cm-desc">크티(CTEE) 응원 후 받은 감사 코드를 입력하면<br><b>황금 제주 신화 전설 풀세트(4종) + 보너스 500 귤</b>이 열려요!</p>
+    <input id="codeInput" class="cm-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="감사 코드를 입력해 주세요">
+    <div id="codeMsg" class="cm-msg"></div>
+    <button type="button" id="codeSubmit" class="cm-btn">✨ 코드 확인 &amp; 전설 풀세트 받기</button>
+    <div class="cm-sep">아직 감사 코드가 없으신가요?</div>
+    <a class="cm-link" id="cmSupportLink" href="https://ctee.kr/place/xiao_otters" target="_blank" rel="noopener noreferrer">🍊 크티(CTEE)에서 귤 한 박스 응원하기</a>
+  </div>
+</div>
 <script>
 "use strict";
 // ================== 기본 설정 ==================
@@ -53,12 +97,13 @@ function loadSave() {
 function writeSave() {
   try { localStorage.setItem('jejuOtterSave', JSON.stringify(save)); } catch (e) {}
 }
-let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} } }, loadSave());
+let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} }, supporter: false }, loadSave());
 if (!Array.isArray(save.owned)) save.owned = [];
 if (!save.outfits || typeof save.outfits !== 'object') save.outfits = { sudal: {}, haedal: {} };
 if (!save.outfits.sudal) save.outfits.sudal = {};
 if (!save.outfits.haedal) save.outfits.haedal = {};
 if (typeof save.tangerines !== 'number' || isNaN(save.tangerines)) save.tangerines = 0;
+save.supporter = !!save.supporter;
 function bankScore() {
   if (!G || G.banked) return;
   G.banked = true;
@@ -66,6 +111,94 @@ function bankScore() {
   save.tangerines = (save.tangerines || 0) + G.earned;
   writeSave();
 }
+
+// ================== 창작자 응원(크티) & 후원자 전설 특전 ==================
+const SUPPORT_URL = 'https://ctee.kr/place/xiao_otters';
+const VIP_IDS = ['hat_vip_crown', 'face_vip_mask', 'back_vip_wings', 'aura_vip_galaxy'];
+const VIP_CODES = ['JEJUGYUL', '제주귤', 'XIAOOTTERS'];
+let codeModalOpen = false;
+const codeModalEl = document.getElementById('codeModal');
+const codeInputEl = document.getElementById('codeInput');
+const codeMsgEl = document.getElementById('codeMsg');
+
+function openSupport() {
+  try { window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer'); } catch (e) {}
+  if (scene === 'shop') {
+    shopMsg = '크티(CTEE) 응원 페이지가 열렸어요! 고마워요 🍊💛';
+    shopMsgT = 3.6;
+  }
+}
+function equipVipFullSet(targetChar) {
+  const ck = targetChar || shopChar || charKey || 'sudal';
+  const fit = save.outfits[ck] || (save.outfits[ck] = {});
+  fit.head = 'hat_vip_crown';
+  fit.face = 'face_vip_mask';
+  fit.back = 'back_vip_wings';
+  fit.aura = 'aura_vip_galaxy';
+  writeSave();
+  shopDance = 2.0; shopConfetti = 2.4;
+  shopMsg = '👑 황금 제주 신화 전설 풀세트 장착 완료!!'; shopMsgT = 3.8;
+  sfx('clear');
+}
+function openCodeModal() {
+  codeModalOpen = true;
+  codeInputEl.value = '';
+  codeMsgEl.className = 'cm-msg';
+  codeMsgEl.textContent = save.supporter
+    ? '이미 후원자 VIP 특전이 열려 있어요! 코드를 다시 넣으면 풀세트를 바로 입혀드려요 👑'
+    : '';
+  codeModalEl.classList.add('open');
+  setTimeout(() => { try { codeInputEl.focus(); } catch (e) {} }, 60);
+}
+function closeCodeModal() {
+  codeModalOpen = false;
+  codeModalEl.classList.remove('open');
+  try { codeInputEl.blur(); } catch (e) {}
+}
+function submitSupportCode() {
+  ensureAudio();
+  const norm = String(codeInputEl.value || '').trim().replace(/[\s\-_]/g, '').toUpperCase();
+  if (!norm) {
+    codeMsgEl.className = 'cm-msg';
+    codeMsgEl.textContent = '감사 코드를 입력해 주세요!';
+    sfx('hurt'); return;
+  }
+  if (!VIP_CODES.includes(norm)) {
+    codeMsgEl.className = 'cm-msg';
+    codeMsgEl.textContent = '코드가 일치하지 않아요. 크티 감사 메시지를 확인해 주세요!';
+    sfx('hurt'); return;
+  }
+  const firstTime = !save.supporter;
+  VIP_IDS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); });
+  if (firstTime) {
+    save.supporter = true;
+    save.tangerines = (save.tangerines || 0) + 500;
+  }
+  shopTab = 'vip';
+  equipVipFullSet(shopChar || charKey || 'sudal');
+  codeMsgEl.className = 'cm-msg ok';
+  codeMsgEl.textContent = firstTime
+    ? '🎉 응원 감사해요! 전설 풀세트 4종 + 보너스 500 귤 해금 완료!'
+    : '👑 VIP 확인! 황금 제주 신화 전설 풀세트를 바로 입혀드렸어요!';
+  setTimeout(() => {
+    closeCodeModal();
+    if (scene !== 'shop') openShop(scene === 'ending' ? 'map' : scene);
+    shopTab = 'vip';
+    shopDance = 2.2; shopConfetti = 2.8;
+    shopMsg = firstTime
+      ? '🎉 후원 감사해요! 전설 풀세트 + 500 귤 도착! 👑🍊'
+      : '👑 황금 제주 신화 전설 풀세트 장착 완료!';
+    shopMsgT = 4.2;
+  }, 1050);
+}
+document.getElementById('cmClose').addEventListener('click', closeCodeModal);
+document.getElementById('codeSubmit').addEventListener('click', submitSupportCode);
+codeModalEl.addEventListener('click', e => { if (e.target === codeModalEl) closeCodeModal(); });
+codeInputEl.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); submitSupportCode(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); }
+});
 
 // ================== 캐릭터 데이터 ==================
 const CHARS = {
@@ -863,6 +996,7 @@ cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
+  if (codeModalOpen) { if (e.key === 'Escape') closeCodeModal(); return; }
   ensureAudio();
   const k = e.key.toLowerCase();
   if (keys[k]) return;
@@ -876,6 +1010,7 @@ window.addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
 });
 window.addEventListener('keyup', e => {
+  if (codeModalOpen) return;
   const k = e.key.toLowerCase(); keys[k] = false;
   if (k === 'j' || k === 'z') releaseBtn('A');
   if (k === 'k' || k === 'x') releaseBtn('B');
@@ -1156,7 +1291,8 @@ const SHOP_CATS = [
   { key: 'head', label: '머리', col: '#ff8a3d' },
   { key: 'face', label: '얼굴', col: '#e85d99' },
   { key: 'back', label: '등·날개', col: '#4a90e2' },
-  { key: 'aura', label: '반짝이', col: '#9b59d6' }
+  { key: 'aura', label: '반짝이', col: '#9b59d6' },
+  { key: 'vip',  label: '👑 전설', col: '#d98a00', vip: true }
 ];
 const SHOP_ITEMS = [
   // 머리 (8)
@@ -1187,7 +1323,12 @@ const SHOP_ITEMS = [
   { id: 'aura_heart',    cat: 'aura', name: '하트 뿅뿅',       price: 800,  desc: '분홍 하트가 둥실!' },
   { id: 'aura_gyul',     cat: 'aura', name: '미니 귤 팡팡',    price: 1100, desc: '꼬마 귤이 톡톡 튀어!' },
   { id: 'aura_camellia', cat: 'aura', name: '동백꽃 휘날림',   price: 1500, desc: '제주 동백꽃잎 살랑' },
-  { id: 'aura_rainbow',  cat: 'aura', name: '무지개 방울',     price: 2000, desc: '알록달록 비눗방울!' }
+  { id: 'aura_rainbow',  cat: 'aura', name: '무지개 방울',     price: 2000, desc: '알록달록 비눗방울!' },
+  // 후원자 전설 특전 (4종 풀세트)
+  { id: 'hat_vip_crown',   cat: 'head', vip: true, price: 0, name: '황금 한라봉 제왕관',     desc: '보석·황금 한라봉 제왕 왕관!' },
+  { id: 'face_vip_mask',   cat: 'face', vip: true, price: 0, name: '은하수 별빛 가면',       desc: '황금 날개와 별빛 우주 가면' },
+  { id: 'back_vip_wings',  cat: 'back', vip: true, price: 0, name: '일만팔천 신의 광배 날개', desc: '황금 광배·무지개 날개·천의!' },
+  { id: 'aura_vip_galaxy', cat: 'aura', vip: true, price: 0, name: '황금 귤 은하수 오라',    desc: '황금 귤·동백·은하 별빛 오라!' }
 ];
 
 function getOutfit(key) {
@@ -1195,7 +1336,7 @@ function getOutfit(key) {
 }
 function hasAffordableItem() {
   const bank = save.tangerines || 0;
-  return SHOP_ITEMS.some(it => !save.owned.includes(it.id) && bank >= it.price);
+  return SHOP_ITEMS.some(it => !it.vip && !save.owned.includes(it.id) && bank >= it.price);
 }
 function drawStarShape(x, y, rOut, rIn, col, stroke, sw) {
   ctx.beginPath();
@@ -1503,6 +1644,259 @@ function drawCosPart(id, t, opts) {
       circ(bx - r * 0.3, by - r * 0.3, r * 0.25, 'rgba(255,255,255,0.85)');
     }
   }
+  // ===== 후원자 전설 특전 4종 풀세트 =====
+  else if (id === 'hat_vip_crown') {
+    if (opts.icon) { ctx.scale(0.84, 0.84); ctx.translate(0, 12); }
+    ctx.rotate(sw * 0.03);
+    // 뒤쪽 황금 후광
+    const rg = ctx.createRadialGradient(0, -68, 8, 0, -68, 96);
+    rg.addColorStop(0, 'rgba(255,244,170,0.75)');
+    rg.addColorStop(0.55, 'rgba(255,190,45,0.28)');
+    rg.addColorStop(1, 'rgba(255,170,20,0)');
+    circ(0, -68, 96, rg);
+    // 떠 있는 이중 황금 천사 링
+    ctx.save(); ctx.translate(0, -132 + Math.sin(t * 4) * 4); ctx.rotate(Math.sin(t * 2.5) * 0.08);
+    ctx.strokeStyle = 'rgba(255,248,180,0.95)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, 0, 56, 12, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffae19'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 64, 15, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // 로열 크림슨 벨벳 돔
+    const vg = ctx.createLinearGradient(0, -104, 0, -10);
+    vg.addColorStop(0, '#d91e4a'); vg.addColorStop(1, '#6b0a24');
+    ctx.fillStyle = vg; ctx.strokeStyle = '#2b1406'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.ellipse(0, -48, 52, 46, 0, Math.PI, 0); ctx.lineTo(52, -10); ctx.lineTo(-52, -10); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // 5봉 황금 제왕관 본체
+    const gg = ctx.createLinearGradient(0, -108, 0, 0);
+    gg.addColorStop(0, '#fff9c4'); gg.addColorStop(0.32, '#ffd845'); gg.addColorStop(0.72, '#f09b0a'); gg.addColorStop(1, '#a85a00');
+    ctx.fillStyle = gg; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-64, -2);
+    ctx.lineTo(-78, -74); ctx.lineTo(-48, -46);
+    ctx.lineTo(-34, -92); ctx.lineTo(-14, -52);
+    ctx.lineTo(0, -104);  ctx.lineTo(14, -52);
+    ctx.lineTo(34, -92);  ctx.lineTo(48, -46);
+    ctx.lineTo(78, -74);  ctx.lineTo(64, -2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 왕관 하단 장식 밴드 + 진주 리벳
+    ctx.fillStyle = '#ffe56b'; rr(-64, -24, 128, 22, 8); ctx.fill(); ctx.stroke();
+    for (let i = -3; i <= 3; i++) circ(i * 18, -13, 3.6, '#fff8d6');
+    // 왕관 5봉 끝 진주 구슬
+    [[-78, -74], [-34, -92], [34, -92], [78, -74]].forEach(([px, py]) => {
+      ctx.fillStyle = '#fff5b8'; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    // 중앙 3대 보석 (루비 · 사파이어 · 에메랄드)
+    const drawGem = (gx, gy, rx, ry, c1, c2) => {
+      ctx.save(); ctx.translate(gx, gy);
+      ctx.fillStyle = c1; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(0, -ry); ctx.lineTo(rx, 0); ctx.lineTo(0, ry); ctx.lineTo(-rx, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c2;
+      ctx.beginPath(); ctx.moveTo(0, -ry * 0.55); ctx.lineTo(rx * 0.5, -ry * 0.08); ctx.lineTo(0, ry * 0.2); ctx.lineTo(-rx * 0.5, -ry * 0.08); ctx.closePath();
+      ctx.fill();
+      circ(-rx * 0.22, -ry * 0.35, 2.5, 'rgba(255,255,255,0.9)');
+      ctx.restore();
+    };
+    drawGem(0, -44, 13, 18, '#ff1f5a', '#ff9ec0');
+    drawGem(-34, -36, 9, 13, '#1eb8ff', '#a8ebff');
+    drawGem(34, -36, 9, 13, '#22d672', '#a8ffcb');
+    // 정중앙 황금 한라봉 보주 + 에메랄드 잎사귀!
+    const hg = ctx.createRadialGradient(-6, -108, 3, 0, -102, 24);
+    hg.addColorStop(0, '#fff8ba'); hg.addColorStop(0.45, '#ffbe24'); hg.addColorStop(1, '#e06e00');
+    ctx.fillStyle = hg; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -100, 21, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // 한라봉 특유의 봉긋한 꼭지 봉우리!
+    ctx.beginPath(); ctx.ellipse(0, -118, 10, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ell(-7, -106, 6, 3.5, 'rgba(255,255,230,0.8)');
+    // 쌍둥이 에메랄드 잎사귀
+    ctx.fillStyle = '#38d969'; ctx.lineWidth = 3;
+    ctx.save(); ctx.translate(6, -122); ctx.rotate(-0.45 + sw * 0.14);
+    ctx.beginPath(); ctx.ellipse(12, -2, 13, 6, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(-6, -122); ctx.rotate(0.45 - sw * 0.14);
+    ctx.beginPath(); ctx.ellipse(-12, -2, 13, 6, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    // 반짝이는 다이아 별빛
+    sparkle(-66, -96, 11 + Math.sin(t * 7) * 3.5, 0.95);
+    sparkle(68, -94, 10 + Math.cos(t * 6.5) * 3.5, 0.95);
+    sparkle(0, -138, 13 + Math.sin(t * 8 + 1) * 4, 0.98);
+  } else if (id === 'face_vip_mask') {
+    const lx = -gap * 0.5, rx = gap * 0.5;
+    if (opts.icon) ctx.scale(0.84, 0.84);
+    const wingWag = Math.sin(t * 6) * 0.07;
+    // 좌우로 뻗은 황금 천사 날개 장식
+    const mg = ctx.createLinearGradient(0, -34, 0, 28);
+    mg.addColorStop(0, '#fff7b0'); mg.addColorStop(0.45, '#ffd23f'); mg.addColorStop(1, '#c97800');
+    [-1, 1].forEach(side => {
+      ctx.save(); ctx.translate(side * (gap * 0.5 + 24), -8); ctx.scale(side, 1); ctx.rotate(-0.18 + wingWag * side);
+      ctx.fillStyle = mg; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4;
+      for (let f = 0; f < 3; f++) {
+        ctx.beginPath();
+        ctx.ellipse(20 + f * 6, -12 + f * 12, 28 - f * 4, 8.5, -0.38 + f * 0.26, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    });
+    // 우아한 황금 가면 프레임
+    ctx.fillStyle = mg; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.bezierCurveTo(lx * 0.6, -38, lx - 34, -30, lx - 36, -6);
+    ctx.bezierCurveTo(lx - 34, 22, lx * 0.45, 28, 0, 12);
+    ctx.bezierCurveTo(rx * 0.45, 28, rx + 34, 22, rx + 36, -6);
+    ctx.bezierCurveTo(rx + 34, -30, rx * 0.6, -38, 0, -24);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 깊은 우주 은하수 렌즈 (좌·우)
+    [lx, rx].forEach((ex, idx) => {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(ex, -4, 26, 17, idx ? -0.1 : 0.1, 0, Math.PI * 2);
+      const ug = ctx.createLinearGradient(ex - 26, -22, ex + 26, 16);
+      ug.addColorStop(0, '#170c4a'); ug.addColorStop(0.5, '#5923a8'); ug.addColorStop(1, '#1e58c8');
+      ctx.fillStyle = ug; ctx.fill();
+      ctx.clip();
+      // 렌즈 내부 별빛 & 흐르는 황금 빛줄기
+      const sweep = ((t * 55 + idx * 24) % 90) - 45;
+      ctx.fillStyle = 'rgba(255,240,170,0.34)';
+      ctx.beginPath(); ctx.moveTo(ex + sweep - 12, -26); ctx.lineTo(ex + sweep + 4, -26); ctx.lineTo(ex + sweep - 10, 22); ctx.lineTo(ex + sweep - 26, 22); ctx.closePath(); ctx.fill();
+      circ(ex - 10, -8, 2.6, '#fff8c4');
+      circ(ex + 9, 3, 2.2, '#9cf0ff');
+      circ(ex + 3, -11, 1.8, '#ffb8e8');
+      drawStarShape(ex - 4 + Math.sin(t * 3 + idx) * 2, -2, 6, 2.5, '#fff9c4', null);
+      ctx.restore();
+      ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(ex, -4, 26, 17, idx ? -0.1 : 0.1, 0, Math.PI * 2); ctx.stroke();
+    });
+    // 콧등 중앙 황금 초승달 & 다이아 보석
+    ctx.fillStyle = '#ff2a70'; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(7, -8); ctx.lineTo(0, 4); ctx.lineTo(-7, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    sparkle(0, -24, 9 + Math.sin(t * 7) * 2.5, 0.95);
+  } else if (id === 'back_vip_wings') {
+    if (opts.icon) { ctx.scale(0.68, 0.68); ctx.translate(16, 12); }
+    // 1) 일만팔천 신의 회전 황금 광배 (Sacred Sun-Halo Mandala)
+    const hx = opts.icon ? -36 : 92, hy = opts.icon ? -14 : -78;
+    ctx.save(); ctx.translate(hx, hy);
+    const sg = ctx.createRadialGradient(0, 0, 16, 0, 0, 152);
+    sg.addColorStop(0, 'rgba(255,248,180,0.88)');
+    sg.addColorStop(0.55, 'rgba(255,192,48,0.44)');
+    sg.addColorStop(1, 'rgba(255,140,30,0)');
+    circ(0, 0, 152, sg);
+    // 12갈래 회전 태양 광선
+    ctx.save(); ctx.rotate(t * 0.42);
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.fillStyle = i % 2 ? 'rgba(255,224,82,0.92)' : 'rgba(255,168,36,0.78)';
+      ctx.strokeStyle = 'rgba(180,95,0,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-9, -58); ctx.lineTo(0, i % 2 ? -142 : -118); ctx.lineTo(9, -58); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    // 이중 황금 신성 고리 + 8개 보주
+    ctx.strokeStyle = '#ffe56b'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ff9d1a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = -t * 0.65 + i * Math.PI / 4;
+      const bx = Math.cos(a) * 88, by = Math.sin(a) * 88;
+      ctx.fillStyle = i % 2 ? '#fff7bd' : '#ff6f9c'; ctx.strokeStyle = '#6b3600'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) 하늘하늘 펄럭이는 선녀 비단 천의 (Celestial Silk Ribbons)
+    const w1 = Math.sin(t * 4.5) * 20, w2 = Math.cos(t * 4.0) * 18;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,95,140,0.82)'; ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(10, -28);
+    ctx.bezierCurveTo(-60, -96 + w1, -148, -36 + w2, -196, 48 + w1);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,235,140,0.9)'; ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(110,215,255,0.78)'; ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(4, 18);
+    ctx.bezierCurveTo(-56, 68 + w2, -134, 128 + w1, -182, 92 + w2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,250,210,0.85)'; ctx.lineWidth = 4.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3) 3단 무지개·황금 봉황 천사 날개!
+    const flap = Math.sin(t * 7.5) * 0.16;
+    ctx.save(); ctx.translate(-6, -12); ctx.rotate(flap);
+    // 1단 (외곽 선셋 골드·로즈 대형 깃털 5장)
+    const wCols1 = ['#fff4a3', '#ffd24a', '#ff9b42', '#ff6e9c', '#c77dff'];
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = wCols1[i]; ctx.strokeStyle = '#3b1e08'; ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.ellipse(-86 - i * 8, -74 + i * 32, 98 - i * 8, 22, -0.44 + i * 0.21, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    // 2단 (진주빛·하늘빛 이리데슨트 중형 깃털 4장)
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? '#e6fbff' : '#fffdf0'; ctx.strokeStyle = '#4e6291'; ctx.lineWidth = 3.8;
+      ctx.beginPath();
+      ctx.ellipse(-62 - i * 6, -46 + i * 27, 68 - i * 6, 17, -0.34 + i * 0.2, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    // 3단 (어깨 황금 문양 방패장식 + 보석)
+    ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#2b1604'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(-18, -12, 26, 36, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    circ(-18, -12, 11, '#ff3366'); ctx.stroke();
+    circ(-21, -15, 3.5, 'rgba(255,255,255,0.85)');
+    ctx.restore();
+    // 날개 끝 흩날리는 황금 별깃털
+    sparkle(-162, -74 + Math.sin(t * 5) * 14, 13 + Math.sin(t * 7) * 3, 0.95);
+    sparkle(-176, 32 + Math.cos(t * 4.5) * 14, 11 + Math.cos(t * 6) * 3, 0.9);
+  } else if (id === 'aura_vip_galaxy') {
+    const rx = opts.icon ? 36 : 168, ry = opts.icon ? 28 : 146;
+    // 기울어진 황금 우주 오로라 링
+    ctx.save(); ctx.rotate(-0.22 + Math.sin(t * 1.6) * 0.06);
+    ctx.strokeStyle = 'rgba(255,232,120,0.72)'; ctx.lineWidth = opts.icon ? 3 : 5;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(180,120,255,0.48)'; ctx.lineWidth = opts.icon ? 1.8 : 3;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.86, ry * 0.32, 0.35, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // 6개 궤도 회전 참 (황금 한라봉 · 제주 동백 · 무지개 황금별 교차!)
+    for (let i = 0; i < 6; i++) {
+      const a = t * 1.45 + i * Math.PI / 3;
+      const gx = Math.cos(a) * rx, gy = Math.sin(a) * ry;
+      const kind = i % 3;
+      if (kind === 0) {
+        // 반짝이는 황금 한라봉
+        const r = opts.icon ? 8.5 : 15;
+        ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#5c3200'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(gx, gy - r * 0.92, r * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ell(gx + r * 0.45, gy - r * 1.05, r * 0.42, r * 0.2, '#3bd46b');
+        circ(gx - r * 0.3, gy - r * 0.3, r * 0.24, '#fffbe0');
+      } else if (kind === 1) {
+        // 빛나는 제주 동백꽃
+        const r = opts.icon ? 7.5 : 13;
+        ctx.save(); ctx.translate(gx, gy); ctx.rotate(t * 2 + i);
+        for (let p = 0; p < 5; p++) {
+          ctx.rotate(Math.PI * 2 / 5);
+          ell(r * 0.55, 0, r * 0.55, r * 0.38, '#ff4778');
+        }
+        circ(0, 0, r * 0.32, '#ffe04a');
+        ctx.restore();
+      } else {
+        // 다이아 황금별
+        drawStarShape(gx, gy, (opts.icon ? 10 : 18) + Math.sin(t * 7 + i) * 2.5, opts.icon ? 4.5 : 8, '#fff5a8', '#e59400', 2);
+      }
+    }
+    // 피어오르는 프리즘 별가루 입자
+    const motes = ['#fff4a3', '#ff8cc6', '#7ce8ff', '#c89bff'];
+    for (let i = 0; i < 8; i++) {
+      const u = (t * 0.55 + i / 8) % 1;
+      const mx = Math.sin(i * 2.6 + t * 2.2) * (opts.icon ? 32 : 148);
+      const my = (opts.icon ? 28 : 138) - u * (opts.icon ? 58 : 276);
+      ctx.globalAlpha = Math.sin(u * Math.PI) * 0.92;
+      sparkle(mx, my, (opts.icon ? 4.5 : 9) + (i % 3) * (opts.icon ? 1 : 2), 1);
+      circ(mx, my, opts.icon ? 2 : 3.5, motes[i % 4]);
+    }
+  }
   ctx.restore();
 }
 
@@ -1545,6 +1939,10 @@ function shopBuyOrEquip(it) {
   const fit = save.outfits[shopChar] || (save.outfits[shopChar] = {});
   const owned = save.owned.includes(it.id);
   if (!owned) {
+    if (it.vip) {
+      shopMsg = '크티 응원 감사 코드로 해금되는 전설 코스튬이에요! 👑'; shopMsgT = 3.2;
+      openCodeModal(); return;
+    }
     if ((save.tangerines || 0) < it.price) {
       const need = it.price - (save.tangerines || 0);
       shopMsg = '귤이 ' + need + '개 더 필요해요! 🍊'; shopMsgT = 2.6;
@@ -1563,8 +1961,10 @@ function shopBuyOrEquip(it) {
       shopMsg = '[' + it.name + '] 벗었어요!'; shopMsgT = 2.0;
     } else {
       fit[it.cat] = it.id;
-      shopMsg = '[' + it.name + '] 입었어요! 😆'; shopMsgT = 2.4;
-      shopDance = 0.85;
+      shopMsg = it.vip ? '👑 [' + it.name + '] 전설 장착!! ✨' : '[' + it.name + '] 입었어요! 😆';
+      shopMsgT = 2.6;
+      shopDance = it.vip ? 1.25 : 0.85;
+      if (it.vip) shopConfetti = 1.2;
       sfx('pick');
     }
     writeSave();
@@ -1573,7 +1973,7 @@ function shopBuyOrEquip(it) {
 function shopRandomize() {
   const fit = save.outfits[shopChar] || (save.outfits[shopChar] = {});
   let any = false;
-  SHOP_CATS.forEach(c => {
+  SHOP_CATS.filter(c => !c.vip).forEach(c => {
     const pool = SHOP_ITEMS.filter(it => it.cat === c.key && save.owned.includes(it.id));
     if (pool.length) { fit[c.key] = pool[Math.floor(Math.random() * pool.length)].id; any = true; }
   });
@@ -1670,12 +2070,13 @@ function drawShop(t) {
   // 말풍선 안내
   if (shopMsgT > 0 && shopMsg) {
     ctx.save(); ctx.globalAlpha = Math.min(1, shopMsgT * 2);
-    ctx.fillStyle = '#222'; rr(sx + 18, sy + 354, sw - 36, 34, 17); ctx.fill();
-    txt(shopMsg, sx + sw / 2, sy + 372, 14, '#ffe999', 'center', BODY_FONT);
+    ctx.fillStyle = '#222'; rr(sx + 14, sy + 354, sw - 28, 34, 17); ctx.fill();
+    txt(shopMsg, sx + sw / 2, sy + 372, 13.5, '#ffe999', 'center', BODY_FONT);
     ctx.restore();
   } else {
-    const ownedCnt = save.owned.length;
-    txt('모은 아이템  ' + ownedCnt + ' / ' + SHOP_ITEMS.length, sx + sw / 2, sy + 372, 16, '#666', 'center', BODY_FONT);
+    const normItems = SHOP_ITEMS.filter(it => !it.vip);
+    const ownedNorm = normItems.filter(it => save.owned.includes(it.id)).length;
+    txt('모은 아이템  ' + ownedNorm + ' / ' + normItems.length + (save.supporter ? '  + 👑 VIP' : ''), sx + sw / 2, sy + 372, 15, '#666', 'center', BODY_FONT);
   }
 
   // 랜덤 코디 & 전부 벗기 버튼
@@ -1688,64 +2089,150 @@ function drawShop(t) {
   ctx.fillStyle = '#fffdf8'; rr(rx, ry, rw, rh, 20); ctx.fill();
   ctx.strokeStyle = '#222'; ctx.lineWidth = 4; ctx.stroke();
 
-  // 카테고리 탭 4개
+  // 카테고리 탭 5개 (머리 / 얼굴 / 등·날개 / 반짝이 / 👑 전설)
   SHOP_CATS.forEach((c, i) => {
-    const tx = rx + 14 + i * 138, ty = ry + 12, tw = 132, th = 38, act = shopTab === c.key;
-    ctx.fillStyle = act ? c.col : '#f0ece3'; rr(tx, ty, tw, th, 12); ctx.fill();
-    ctx.strokeStyle = '#222'; ctx.lineWidth = act ? 3 : 2; ctx.stroke();
-    txt(c.label, tx + tw / 2, ty + th / 2 + 1, 18, act ? '#fff' : '#444', 'center', TITLE_FONT);
+    const tx = rx + 14 + i * 111, ty = ry + 12, tw = 104, th = 38, act = shopTab === c.key;
+    if (c.vip) {
+      const vg = ctx.createLinearGradient(tx, ty, tx + tw, ty + th);
+      if (act) { vg.addColorStop(0, '#4f249e'); vg.addColorStop(0.55, '#8c3be0'); vg.addColorStop(1, '#d98a00'); }
+      else { vg.addColorStop(0, '#fff2c2'); vg.addColorStop(1, '#ffd978'); }
+      ctx.fillStyle = vg;
+    } else {
+      ctx.fillStyle = act ? c.col : '#f0ece3';
+    }
+    rr(tx, ty, tw, th, 12); ctx.fill();
+    ctx.strokeStyle = c.vip && act ? '#ffd43b' : '#222'; ctx.lineWidth = act ? 3 : 2; ctx.stroke();
+    txt(c.label, tx + tw / 2, ty + th / 2 + 1, 16, act ? '#fff' : (c.vip ? '#7a4500' : '#444'), 'center', TITLE_FONT);
+    if (c.vip && !act) sparkle(tx + tw - 11, ty + 10, 5.5 + Math.sin(t * 6) * 1.8, 0.9);
     uiButtons.push({ x: tx, y: ty, w: tw, h: th, fn: () => { shopTab = c.key; } });
   });
 
-  // 아이템 카드 2열 × 4행
-  const list = SHOP_ITEMS.filter(it => it.cat === shopTab);
   const fit = getOutfit(shopChar);
-  list.forEach((it, idx) => {
-    const col = idx % 2, row = Math.floor(idx / 2);
-    const cx = rx + 16 + col * 276, cy = ry + 62 + row * 80, cw = 268, ch = 72;
-    const owned = save.owned.includes(it.id), eq = fit[it.cat] === it.id, canBuy = (save.tangerines || 0) >= it.price;
+  const catNames = { head: '머리', face: '얼굴', back: '등·날개', aura: '반짝이' };
 
-    ctx.fillStyle = eq ? '#fff3d6' : owned ? '#f2fbf5' : '#fff';
-    rr(cx, cy, cw, ch, 14); ctx.fill();
-    ctx.strokeStyle = eq ? '#e8453c' : owned ? '#3ba85c' : '#d8cfc0';
-    ctx.lineWidth = eq ? 3.5 : 2; ctx.stroke();
-
-    // 미니 아이콘 미리보기
-    ctx.save();
-    circ(cx + 36, cy + 36, 26, eq ? '#ffe299' : '#f4efe6');
-    ctx.beginPath(); ctx.arc(cx + 36, cy + 36, 26, 0, Math.PI * 2); ctx.clip();
-    ctx.translate(cx + 36, cy + (it.cat === 'head' ? 50 : 36));
-    const isc = it.cat === 'back' ? 0.22 : it.cat === 'aura' ? 0.56 : 0.34;
-    ctx.scale(isc, isc);
-    if (it.cat === 'back') ctx.translate(36, 10);
-    drawCosPart(it.id, t, { icon: true, eyeGap: 68 });
+  if (shopTab === 'vip') {
+    // ===== 👑 후원자 전설 특전 전용 쇼케이스 =====
+    const bx0 = rx + 16, by0 = ry + 62, bw0 = 544, bh0 = 70;
+    const bg0 = ctx.createLinearGradient(bx0, by0, bx0 + bw0, by0 + bh0);
+    bg0.addColorStop(0, '#1e1042'); bg0.addColorStop(0.55, '#4c1d88'); bg0.addColorStop(1, '#8c4b00');
+    ctx.fillStyle = bg0; rr(bx0, by0, bw0, bh0, 15); ctx.fill();
+    ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3; ctx.stroke();
+    // 은은한 흐르는 황금 광택
+    ctx.save(); rr(bx0, by0, bw0, bh0, 15); ctx.clip();
+    const shX = bx0 - 80 + ((t * 110) % (bw0 + 180));
+    ctx.fillStyle = 'rgba(255,244,180,0.14)';
+    ctx.beginPath(); ctx.moveTo(shX, by0); ctx.lineTo(shX + 44, by0); ctx.lineTo(shX + 16, by0 + bh0); ctx.lineTo(shX - 28, by0 + bh0); ctx.closePath(); ctx.fill();
     ctx.restore();
-
-    txt(it.name, cx + 70, cy + 24, 16, '#222', 'left', TITLE_FONT);
-    txt(it.desc, cx + 70, cy + 48, 12, '#666', 'left', BODY_FONT);
-
-    // 우측 상태/가격 배지
-    const bx = cx + cw - 78, by = cy + 20, bw = 70, bh = 32;
-    if (eq) {
-      ctx.fillStyle = '#e8453c'; rr(bx, by, bw, bh, 10); ctx.fill();
-      txt('착용중', bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
-    } else if (owned) {
-      ctx.fillStyle = '#3ba85c'; rr(bx, by, bw, bh, 10); ctx.fill();
-      txt('입히기', bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
+    if (save.supporter) {
+      txt('👑 후원자 VIP · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
+      txt('응원해 주셔서 고마워요! 수달·해달 모두 자유롭게 입혀보세요 🍊', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+      button(bx0 + bw0 - 134, by0 + 14, 120, 42, '✨ 풀세트 장착', () => equipVipFullSet(shopChar), { bg: '#ffd43b', size: 16 });
     } else {
-      ctx.fillStyle = canBuy ? '#ff9a1f' : '#bbb'; rr(bx, by, bw, bh, 10); ctx.fill();
-      txt('🍊' + it.price, bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
+      txt('👑 후원자 전용 · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
+      txt('크티 응원 감사 코드 입력 시 전설 4종 + 보너스 500 귤 즉시 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+      button(bx0 + bw0 - 126, by0 + 14, 112, 42, '🎁 코드 입력', openCodeModal, { bg: '#ffd43b', size: 16 });
     }
-    uiButtons.push({ x: cx, y: cy, w: cw, h: ch, fn: () => shopBuyOrEquip(it) });
-  });
 
-  // 하단 출격/다음 판 버튼
+    // 전설 아이템 2×2 대형 쇼케이스 카드
+    const vlist = SHOP_ITEMS.filter(it => it.vip);
+    vlist.forEach((it, idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const cx = rx + 16 + col * 276, cy = ry + 144 + row * 114, cw = 268, ch = 102;
+      const owned = save.owned.includes(it.id), eq = fit[it.cat] === it.id;
+
+      const cg = ctx.createLinearGradient(cx, cy, cx, cy + ch);
+      if (eq) { cg.addColorStop(0, '#fff5cc'); cg.addColorStop(1, '#ffe394'); }
+      else { cg.addColorStop(0, '#fffdf5'); cg.addColorStop(1, '#fff2d1'); }
+      ctx.fillStyle = cg; rr(cx, cy, cw, ch, 16); ctx.fill();
+      ctx.strokeStyle = eq ? '#e8453c' : '#d99a1e'; ctx.lineWidth = eq ? 3.5 : 2.5; ctx.stroke();
+
+      // 깊은 밤하늘 원형 메달 미리보기 (황금 전설 이펙트가 눈부시게 돋보임!)
+      ctx.save();
+      const mg = ctx.createRadialGradient(cx + 42, cy + 51, 4, cx + 42, cy + 51, 34);
+      mg.addColorStop(0, '#3a1f78'); mg.addColorStop(1, '#12092e');
+      circ(cx + 42, cy + 51, 33, mg);
+      ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 42, cy + 51, 32, 0, Math.PI * 2); ctx.clip();
+      ctx.translate(cx + 42, cy + (it.cat === 'head' ? 68 : 51));
+      const isc = it.cat === 'back' ? 0.25 : it.cat === 'aura' ? 0.66 : 0.40;
+      ctx.scale(isc, isc);
+      if (it.cat === 'back') ctx.translate(34, 8);
+      drawCosPart(it.id, t, { icon: true, eyeGap: 68 });
+      ctx.restore();
+
+      // 부위 배지 + 이름 + 설명
+      ctx.fillStyle = '#5f2cc2'; rr(cx + 84, cy + 10, 48, 19, 7); ctx.fill();
+      txt(catNames[it.cat], cx + 108, cy + 20, 11, '#ffe885', 'center', TITLE_FONT);
+      txt(it.name, cx + 84, cy + 40, 15.5, '#2b1604', 'left', TITLE_FONT);
+      txt(it.desc, cx + 84, cy + 58, 11.5, '#6b5030', 'left', BODY_FONT);
+
+      // 상태 버튼 배지
+      const bx = cx + cw - 82, by = cy + 72, bw = 72, bh = 24;
+      if (eq) {
+        ctx.fillStyle = '#e8453c'; rr(bx, by, bw, bh, 8); ctx.fill();
+        txt('착용중', bx + bw / 2, by + bh / 2 + 1, 12, '#fff', 'center', TITLE_FONT);
+      } else if (owned) {
+        ctx.fillStyle = '#3ba85c'; rr(bx, by, bw, bh, 8); ctx.fill();
+        txt('입히기', bx + bw / 2, by + bh / 2 + 1, 12, '#fff', 'center', TITLE_FONT);
+      } else {
+        ctx.fillStyle = '#6d35d8'; rr(bx, by, bw, bh, 8); ctx.fill();
+        txt('🔒 코드해금', bx + bw / 2, by + bh / 2 + 1, 11.5, '#ffe885', 'center', TITLE_FONT);
+      }
+      uiButtons.push({ x: cx, y: cy, w: cw, h: ch, fn: () => shopBuyOrEquip(it) });
+    });
+  } else {
+    // 일반 아이템 카드 2열 × 4행
+    const list = SHOP_ITEMS.filter(it => !it.vip && it.cat === shopTab);
+    list.forEach((it, idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const cx = rx + 16 + col * 276, cy = ry + 62 + row * 80, cw = 268, ch = 72;
+      const owned = save.owned.includes(it.id), eq = fit[it.cat] === it.id, canBuy = (save.tangerines || 0) >= it.price;
+
+      ctx.fillStyle = eq ? '#fff3d6' : owned ? '#f2fbf5' : '#fff';
+      rr(cx, cy, cw, ch, 14); ctx.fill();
+      ctx.strokeStyle = eq ? '#e8453c' : owned ? '#3ba85c' : '#d8cfc0';
+      ctx.lineWidth = eq ? 3.5 : 2; ctx.stroke();
+
+      // 미니 아이콘 미리보기
+      ctx.save();
+      circ(cx + 36, cy + 36, 26, eq ? '#ffe299' : '#f4efe6');
+      ctx.beginPath(); ctx.arc(cx + 36, cy + 36, 26, 0, Math.PI * 2); ctx.clip();
+      ctx.translate(cx + 36, cy + (it.cat === 'head' ? 50 : 36));
+      const isc = it.cat === 'back' ? 0.22 : it.cat === 'aura' ? 0.56 : 0.34;
+      ctx.scale(isc, isc);
+      if (it.cat === 'back') ctx.translate(36, 10);
+      drawCosPart(it.id, t, { icon: true, eyeGap: 68 });
+      ctx.restore();
+
+      txt(it.name, cx + 70, cy + 24, 16, '#222', 'left', TITLE_FONT);
+      txt(it.desc, cx + 70, cy + 48, 12, '#666', 'left', BODY_FONT);
+
+      // 우측 상태/가격 배지
+      const bx = cx + cw - 78, by = cy + 20, bw = 70, bh = 32;
+      if (eq) {
+        ctx.fillStyle = '#e8453c'; rr(bx, by, bw, bh, 10); ctx.fill();
+        txt('착용중', bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
+      } else if (owned) {
+        ctx.fillStyle = '#3ba85c'; rr(bx, by, bw, bh, 10); ctx.fill();
+        txt('입히기', bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
+      } else {
+        ctx.fillStyle = canBuy ? '#ff9a1f' : '#bbb'; rr(bx, by, bw, bh, 10); ctx.fill();
+        txt('🍊' + it.price, bx + bw / 2, by + bh / 2 + 1, 13, '#fff', 'center', TITLE_FONT);
+      }
+      uiButtons.push({ x: cx, y: cy, w: cw, h: ch, fn: () => shopBuyOrEquip(it) });
+    });
+  }
+
+  // 하단 바: 🍊 크티 응원 + 🎁 감사 코드 + 다음 판/모험 버튼
+  button(rx + 14, ry + rh - 54, 196, 44, '🍊 귤 한 박스 응원', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 17 });
+  button(rx + 218, ry + rh - 54, 148, 44, save.supporter ? '👑 VIP 특전' : '🎁 감사 코드', openCodeModal, {
+    bg: save.supporter ? '#ffe066' : '#7a3fe0', fg: save.supporter ? '#2b1604' : '#fff', size: 17
+  });
   const goLabel = shopFrom === 'clear' ? '다음 판으로! ▶' : '모험하러 가기 ▶';
-  button(rx + rw - 236, ry + rh - 54, 220, 44, goLabel, () => {
+  button(rx + 374, ry + rh - 54, 188, 44, goLabel, () => {
     if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, 4); }
     else gotoMap();
-  }, { bg: '#ffd43b', size: 20 });
-  txt('한 번 산 옷은 수달·해달 둘 다 입을 수 있어요!', rx + 18, ry + rh - 30, 13, '#777', 'left', BODY_FONT);
+  }, { bg: '#ffd43b', size: 19 });
   keyConfirm = () => {
     if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, 4); }
     else gotoMap();
@@ -3923,7 +4410,10 @@ function drawEnding(t) {
       const gh = 170, gw = gi.width * gh / gi.height; ctx.drawImage(gi, x - gw / 2, 135 + Math.sin(t * 2 + k) * 6, gw, gh);
     });
     if (sceneT > 3 && sceneT < 5) txt('THE END', 120, 350, 40, '#ffd43b', 'center', TITLE_FONT, '#1d3557', 8);
-    if (sceneT > 5) drawCredits(sceneT - 5);
+    if (sceneT > 5) {
+      drawCredits(sceneT - 5);
+      button(18, 14, 132, 46, '👗 옷가게', () => openShop('map'), { bg: '#ffe3f0', size: 19 });
+    }
     button(W - 180, 14, 160, 46, '처음으로', () => setScene('title'), { size: 20 });
     keyConfirm = () => { if (sceneT > 3.5) setScene('title'); };
   } else if (sceneT > 6.2) {
@@ -3948,13 +4438,31 @@ const CREDITS = [
   ['THE END', 36, '#ffd43b', TITLE_FONT, 0]
 ];
 function drawCredits(ct) {
-  ctx.fillStyle = 'rgba(10,20,45,' + (0.62 * Math.min(1, ct / 1.2)) + ')'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10,20,45,' + (0.66 * Math.min(1, ct / 1.2)) + ')'; ctx.fillRect(0, 0, W, H);
   const rows = [];
   CREDITS.forEach(c => { if (c[5]) { const ls = tlWrap(c[0], 720, c[1]); ls.forEach((l, i) => rows.push([l, c[1], c[2], c[3], i === ls.length - 1 ? c[4] + 6 : c[4]])); } else rows.push(c); });
   let total = 0; rows.forEach(r => total += r[4]);
-  const stopY = Math.max(150, (H - total) / 2 + 14), startY = H + 20, q = Math.min(1, ct / 7);
+  const stopY = Math.max(96, (H - total) / 2 - 26), startY = H + 20, q = Math.min(1, ct / 7);
   let y = startY + (stopY - startY) * (1 - Math.pow(1 - q, 2));
   rows.forEach(r => { if (y > -40 && y < H + 40) txt(r[0], W / 2, y, r[1], r[2], 'center', r[3], 'rgba(0,0,0,0.55)', 4); y += r[4]; });
+  // 엔딩 크레딧 직후: 창작자 응원(크티) 버튼
+  if (ct > 5.0) {
+    const a = Math.min(1, (ct - 5.0) / 0.9);
+    const pulse = 1 + Math.sin(ct * 4.5) * 0.015;
+    const bw = 468, bh = 52, bx = W / 2 - bw / 2, by = 432;
+    ctx.save();
+    ctx.globalAlpha = a;
+    const glow = ctx.createRadialGradient(W / 2, by + bh / 2, 16, W / 2, by + bh / 2, 240);
+    glow.addColorStop(0, 'rgba(255,180,55,0.45)');
+    glow.addColorStop(1, 'rgba(255,150,30,0)');
+    ell(W / 2, by + bh / 2, 240, 44, glow);
+    ctx.translate(W / 2, by + bh / 2); ctx.scale(pulse, pulse); ctx.translate(-W / 2, -(by + bh / 2));
+    button(bx, by, bw, bh, '🍊 수달·해달 귤 한 박스 사주기 (창작자 응원)', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 21 });
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = a * 0.92;
+    txt('크티(CTEE) 응원 감사 코드를 옷가게에 넣으면 황금 제주 신화 전설 풀세트가 열려요! 👑', W / 2, 504, 14, '#ffe89c', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    ctx.restore();
+  }
 }
 function drawLoading() {
   ctx.fillStyle = '#0d2a3a'; ctx.fillRect(0, 0, W, H);
@@ -4533,7 +5041,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // 첫 화면이 시스템 폰트로 한 번 그려지지 않도록, 쓰는 글자가 들어간 견본으로 폰트를 미리 받아 둔다
-const FONT_SAMPLE = '제주 대작전 옷가게 꾸미기 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
+const FONT_SAMPLE = '제주 대작전 옷가게 꾸미기 전설 특전 응원 감사 코드 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
   '수달 전사 해달 마법사 1판 다음 판으로 지도 보기 캐릭터 바꾸기 처음으로 소리 끄기 켜기 제주의 신을 구하라! ' +
   'STAGE CLEAR! GAME OVER THE END 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
 function loadFonts() {
