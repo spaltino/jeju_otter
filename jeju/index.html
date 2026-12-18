@@ -114,19 +114,38 @@ function bankScore() {
 
 // ================== 창작자 응원(리틀리) & 후원자 전설 특전 ==================
 const SUPPORT_URL = 'https://litt.ly/editking';
+const IS_INAPP = /Instagram|KAKAOTALK|FBAN|FBAV|FB_IAB|Line|NAVER|DaumApps|wv\)/i.test(navigator.userAgent || '');
 const VIP_IDS = ['hat_vip_crown', 'face_vip_mask', 'back_vip_wings', 'aura_vip_galaxy'];
 const VIP_CODES = ['JEJUGYUL', '제주귤', 'XIAOOTTERS'];
 let codeModalOpen = false;
 const codeModalEl = document.getElementById('codeModal');
 const codeInputEl = document.getElementById('codeInput');
 const codeMsgEl = document.getElementById('codeMsg');
+const cmSupportLinkEl = document.getElementById('cmSupportLink');
+if (IS_INAPP && cmSupportLinkEl) {
+  cmSupportLinkEl.removeAttribute('target');
+  cmSupportLinkEl.removeAttribute('rel');
+}
 
 function openSupport() {
-  try { window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer'); } catch (e) {}
+  writeSave();
   if (scene === 'shop') {
-    shopMsg = '리틀리 응원 페이지가 열렸어요! 고마워요 🍊💛';
+    shopMsg = '리틀리 응원 페이지로 이동해요! 고마워요 🍊💛';
     shopMsgT = 3.6;
   }
+  if (IS_INAPP) {
+    window.location.href = SUPPORT_URL;
+    return;
+  }
+  let opened = false;
+  try {
+    const w = window.open(SUPPORT_URL, '_blank');
+    if (w) {
+      opened = true;
+      try { w.opener = null; } catch (e) {}
+    }
+  } catch (e) {}
+  if (!opened) window.location.href = SUPPORT_URL;
 }
 function equipVipFullSet(targetChar) {
   const ck = targetChar || shopChar || charKey || 'sudal';
