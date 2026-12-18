@@ -52,12 +52,12 @@
     <button type="button" class="cm-close" id="cmClose" aria-label="닫기">✕</button>
     <div class="cm-badge">👑 후원자 VIP 전설 특전</div>
     <h2 class="cm-title" id="cmTitle">후원 감사 코드 입력</h2>
-    <p class="cm-desc">크티(CTEE) 응원 후 받은 감사 코드를 입력하면<br><b>황금 제주 신화 전설 풀세트(4종) + 보너스 500 귤</b>이 열려요!</p>
+    <p class="cm-desc">리틀리(litt.ly) 응원 후 받은 감사 코드를 입력하면<br><b>황금 제주 신화 전설 풀세트(4종) + 보너스 500 귤</b>이 열려요!</p>
     <input id="codeInput" class="cm-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="감사 코드를 입력해 주세요">
     <div id="codeMsg" class="cm-msg"></div>
     <button type="button" id="codeSubmit" class="cm-btn">✨ 코드 확인 &amp; 전설 풀세트 받기</button>
     <div class="cm-sep">아직 감사 코드가 없으신가요?</div>
-    <a class="cm-link" id="cmSupportLink" href="https://ctee.kr/place/xiao_otters" target="_blank" rel="noopener noreferrer">🍊 크티(CTEE)에서 귤 한 박스 응원하기</a>
+    <a class="cm-link" id="cmSupportLink" href="https://litt.ly/editking" target="_blank" rel="noopener noreferrer">🍊 리틀리에서 귤 한 박스 응원하기</a>
   </div>
 </div>
 <script>
@@ -112,8 +112,8 @@ function bankScore() {
   writeSave();
 }
 
-// ================== 창작자 응원(크티) & 후원자 전설 특전 ==================
-const SUPPORT_URL = 'https://ctee.kr/place/xiao_otters';
+// ================== 창작자 응원(리틀리) & 후원자 전설 특전 ==================
+const SUPPORT_URL = 'https://litt.ly/editking';
 const VIP_IDS = ['hat_vip_crown', 'face_vip_mask', 'back_vip_wings', 'aura_vip_galaxy'];
 const VIP_CODES = ['JEJUGYUL', '제주귤', 'XIAOOTTERS'];
 let codeModalOpen = false;
@@ -124,7 +124,7 @@ const codeMsgEl = document.getElementById('codeMsg');
 function openSupport() {
   try { window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer'); } catch (e) {}
   if (scene === 'shop') {
-    shopMsg = '크티(CTEE) 응원 페이지가 열렸어요! 고마워요 🍊💛';
+    shopMsg = '리틀리 응원 페이지가 열렸어요! 고마워요 🍊💛';
     shopMsgT = 3.6;
   }
 }
@@ -165,7 +165,7 @@ function submitSupportCode() {
   }
   if (!VIP_CODES.includes(norm)) {
     codeMsgEl.className = 'cm-msg';
-    codeMsgEl.textContent = '코드가 일치하지 않아요. 크티 감사 메시지를 확인해 주세요!';
+    codeMsgEl.textContent = '코드가 일치하지 않아요. 리틀리 감사 메시지를 확인해 주세요!';
     sfx('hurt'); return;
   }
   const firstTime = !save.supporter;
@@ -1971,7 +1971,7 @@ function shopBuyOrEquip(it) {
   const owned = save.owned.includes(it.id);
   if (!owned) {
     if (it.vip) {
-      shopMsg = '크티 응원 감사 코드로 해금되는 전설 코스튬이에요! 👑'; shopMsgT = 3.2;
+      shopMsg = '리틀리 응원 감사 코드로 해금되는 전설 코스튬이에요! 👑'; shopMsgT = 3.2;
       openCodeModal(); return;
     }
     if ((save.tangerines || 0) < it.price) {
@@ -2160,7 +2160,7 @@ function drawShop(t) {
       button(bx0 + bw0 - 134, by0 + 14, 120, 42, '✨ 풀세트 장착', () => equipVipFullSet(shopChar), { bg: '#ffd43b', size: 16 });
     } else {
       txt('👑 후원자 전용 · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
-      txt('크티 응원 감사 코드 입력 시 전설 4종 + 보너스 500 귤 즉시 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+      txt('리틀리 응원 감사 코드 입력 시 전설 4종 + 보너스 500 귤 즉시 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
       button(bx0 + bw0 - 126, by0 + 14, 112, 42, '🎁 코드 입력', openCodeModal, { bg: '#ffd43b', size: 16 });
     }
 
@@ -2254,7 +2254,7 @@ function drawShop(t) {
     });
   }
 
-  // 하단 바: 🍊 크티 응원 + 🎁 감사 코드 + 다음 판/모험 버튼
+  // 하단 바: 🍊 리틀리 응원 + 🎁 감사 코드 + 다음 판/모험 버튼
   button(rx + 14, ry + rh - 54, 196, 44, '🍊 귤 한 박스 응원', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 17 });
   button(rx + 218, ry + rh - 54, 148, 44, save.supporter ? '👑 VIP 특전' : '🎁 감사 코드', openCodeModal, {
     bg: save.supporter ? '#ffe066' : '#7a3fe0', fg: save.supporter ? '#2b1604' : '#fff', size: 17
@@ -4476,7 +4476,7 @@ function drawCredits(ct) {
   const stopY = Math.max(96, (H - total) / 2 - 26), startY = H + 20, q = Math.min(1, ct / 7);
   let y = startY + (stopY - startY) * (1 - Math.pow(1 - q, 2));
   rows.forEach(r => { if (y > -40 && y < H + 40) txt(r[0], W / 2, y, r[1], r[2], 'center', r[3], 'rgba(0,0,0,0.55)', 4); y += r[4]; });
-  // 엔딩 크레딧 직후: 창작자 응원(크티) 버튼
+  // 엔딩 크레딧 직후: 창작자 응원(리틀리) 버튼
   if (ct > 5.0) {
     const a = Math.min(1, (ct - 5.0) / 0.9);
     const pulse = 1 + Math.sin(ct * 4.5) * 0.015;
@@ -4491,7 +4491,7 @@ function drawCredits(ct) {
     button(bx, by, bw, bh, '🍊 수달·해달 귤 한 박스 사주기 (창작자 응원)', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 21 });
     ctx.restore();
     ctx.save(); ctx.globalAlpha = a * 0.92;
-    txt('크티(CTEE) 응원 감사 코드를 옷가게에 넣으면 황금 제주 신화 전설 풀세트가 열려요! 👑', W / 2, 504, 14, '#ffe89c', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    txt('리틀리(litt.ly) 응원 감사 코드를 옷가게에 넣으면 황금 제주 신화 전설 풀세트가 열려요! 👑', W / 2, 504, 14, '#ffe89c', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
     ctx.restore();
   }
 }
