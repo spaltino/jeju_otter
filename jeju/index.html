@@ -52,10 +52,10 @@
     <button type="button" class="cm-close" id="cmClose" aria-label="닫기">✕</button>
     <div class="cm-badge">👑 후원자 VIP 전설 특전</div>
     <h2 class="cm-title" id="cmTitle">후원 감사 코드 입력</h2>
-    <p class="cm-desc">리틀리(litt.ly) 응원 후 받은 감사 코드를 입력하면<br><b>황금 제주 신화 전설 풀세트(4종) + 보너스 500 귤</b>이 열려요!</p>
+    <p class="cm-desc">리틀리(litt.ly) 응원 후 받은 감사 코드를 입력하면<br><b>전설 풀세트(4종) + 500 귤 + 서쪽 보너스 6~8판</b>(5판 클리어 후)이 열려요!</p>
     <input id="codeInput" class="cm-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="감사 코드를 입력해 주세요">
     <div id="codeMsg" class="cm-msg"></div>
-    <button type="button" id="codeSubmit" class="cm-btn">✨ 코드 확인 &amp; 전설 풀세트 받기</button>
+    <button type="button" id="codeSubmit" class="cm-btn">✨ 코드 확인 &amp; 전설 특전 받기</button>
     <div class="cm-sep">아직 감사 코드가 없으신가요?</div>
     <a class="cm-link" id="cmSupportLink" href="https://litt.ly/editking" target="_blank" rel="noopener noreferrer">🍊 리틀리에서 귤 한 박스 응원하기</a>
   </div>
@@ -97,13 +97,38 @@ function loadSave() {
 function writeSave() {
   try { localStorage.setItem('jejuOtterSave', JSON.stringify(save)); } catch (e) {}
 }
-let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} }, supporter: false }, loadSave());
+let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} }, supporter: false, clearedAll: false, clearedBonus: false, bonusRewarded: false }, loadSave());
 if (!Array.isArray(save.owned)) save.owned = [];
 if (!save.outfits || typeof save.outfits !== 'object') save.outfits = { sudal: {}, haedal: {} };
 if (!save.outfits.sudal) save.outfits.sudal = {};
 if (!save.outfits.haedal) save.outfits.haedal = {};
 if (typeof save.tangerines !== 'number' || isNaN(save.tangerines)) save.tangerines = 0;
 save.supporter = !!save.supporter;
+save.clearedAll = !!save.clearedAll;
+save.clearedBonus = !!save.clearedBonus;
+save.bonusRewarded = !!save.bonusRewarded;
+function bonusUnlocked() { return !!(save.clearedAll && save.supporter); }
+function maxOpenStage() {
+  if (bonusUnlocked()) return Math.max(6, Math.min(save.unlocked, 8));
+  return Math.min(save.unlocked, 5);
+}
+function isStageOpen(i) {
+  if (i < 5) return i < Math.min(save.unlocked, 5);
+  return bonusUnlocked() && i < Math.max(6, Math.min(save.unlocked, 8));
+}
+function isStageCleared(i) {
+  if (i < 4) return i < save.unlocked - 1;
+  if (i === 4) return !!save.clearedAll;
+  if (i === 5) return bonusUnlocked() && (save.unlocked >= 7 || !!save.clearedBonus);
+  if (i === 6) return bonusUnlocked() && (save.unlocked >= 8 || !!save.clearedBonus);
+  if (i === 7) return !!save.clearedBonus;
+  return false;
+}
+function rescuedGodCount() {
+  let c = 0;
+  for (let i = 0; i < STAGES.length; i++) if (isStageCleared(i)) c++;
+  return c;
+}
 function bankScore() {
   if (!G || G.banked) return;
   G.banked = true;
@@ -164,7 +189,9 @@ function openCodeModal() {
   codeInputEl.value = '';
   codeMsgEl.className = 'cm-msg';
   codeMsgEl.textContent = save.supporter
-    ? '이미 후원자 VIP 특전이 열려 있어요! 코드를 다시 넣으면 풀세트를 바로 입혀드려요 👑'
+    ? (save.clearedAll
+        ? '이미 후원자 VIP 특전 + 서쪽 보너스 6~8판이 열려 있어요! 👑'
+        : '이미 후원자 VIP 특전이 열려 있어요! 5판을 깨면 보너스 6~8판도 짜잔 열려요 👑')
     : '';
   codeModalEl.classList.add('open');
   setTimeout(() => { try { codeInputEl.focus(); } catch (e) {} }, 60);
@@ -188,27 +215,37 @@ function submitSupportCode() {
     sfx('hurt'); return;
   }
   const firstTime = !save.supporter;
+  const fromMapOrEnding = (scene === 'map' || scene === 'ending');
   VIP_IDS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); });
   if (firstTime) {
     save.supporter = true;
     save.tangerines = (save.tangerines || 0) + 500;
   }
+  if (save.clearedAll && save.unlocked < 6) save.unlocked = 6;
   shopTab = 'vip';
   equipVipFullSet(shopChar || charKey || 'sudal');
   codeMsgEl.className = 'cm-msg ok';
   codeMsgEl.textContent = firstTime
-    ? '🎉 응원 감사해요! 전설 풀세트 4종 + 보너스 500 귤 해금 완료!'
+    ? (save.clearedAll
+        ? '🎉 전설 풀세트 + 500 귤 + 서쪽 보너스 6~8판 해금 완료!!'
+        : '🎉 전설 풀세트 + 500 귤 해금! (5판 클리어 시 보너스 6~8판 개방!)')
     : '👑 VIP 확인! 황금 제주 신화 전설 풀세트를 바로 입혀드렸어요!';
   setTimeout(() => {
     closeCodeModal();
+    if (fromMapOrEnding && save.clearedAll) {
+      gotoMap();
+      mapSel = 5;
+      loadTaleStage(5);
+      return;
+    }
     if (scene !== 'shop') openShop(scene === 'ending' ? 'map' : scene);
     shopTab = 'vip';
     shopDance = 2.2; shopConfetti = 2.8;
     shopMsg = firstTime
-      ? '🎉 후원 감사해요! 전설 풀세트 + 500 귤 도착! 👑🍊'
+      ? (save.clearedAll ? '🎉 전설 풀세트 + 500 귤 + 서쪽 6~8판 개방!! 👑🌅' : '🎉 후원 감사해요! 전설 풀세트 + 500 귤 도착! (5판 후 6~8판 개방) 👑')
       : '👑 황금 제주 신화 전설 풀세트 장착 완료!';
-    shopMsgT = 4.2;
-  }, 1050);
+    shopMsgT = 4.5;
+  }, 1100);
 }
 document.getElementById('cmClose').addEventListener('click', closeCodeModal);
 document.getElementById('codeSubmit').addEventListener('click', submitSupportCode);
@@ -275,7 +312,17 @@ const KINDS = {
   rulk:    { name: '룰크', hp: 55, spd: 0, dmg: 22, reach: 70, w: 90, shape: 'sprite', faceL: true, img: 'rulk', h: 96, col: '#6f8fc0', cool: 1, trap: 'drop' },
   zhands:  { name: '좀비 손', hp: 55, spd: 0, dmg: 22, reach: 70, w: 90, shape: 'sprite', img: 'zhands', h: 100, col: '#8fa070', cool: 1, trap: 'pop' },
   piglet:  { name: '새끼 흑돼지', hp: 14, spd: 125, dmg: 8,  reach: 50, w: 44, shape: 'sprite', faceL: true, img: 'blackpig', h: 48, col: '#2b2b2b', cool: 1.0 },
-  reaper:  { name: '저승 졸개',   hp: 46, spd: 85,  dmg: 12, reach: 78, w: 56, shape: 'reaper', col: '#2b2b3a', cool: 1.3 }
+  reaper:  { name: '저승 졸개',   hp: 46, spd: 85,  dmg: 12, reach: 78, w: 56, shape: 'reaper', col: '#2b2b3a', cool: 1.3 },
+  // 6~8판 후원자 보너스 스테이지 전용 적·함정·보스
+  peacock:     { name: '공작 근위병', hp: 46, spd: 88, dmg: 10, reach: 70, w: 66, shape: 'sprite', faceL: true, img: 'peacock', h: 118, col: '#20c48a', cool: 2.0, ranged: 'feather', keep: 260 },
+  jelly:       { name: '투명 해파리', hp: 60, spd: 0,  dmg: 20, reach: 72, w: 82, shape: 'sprite', img: 'jelly', h: 104, col: '#ff78e8', cool: 1, trap: 'pop' },
+  hera:        { name: '남편 복수하러 온 맘카페 회장 헤라', hp: 90, spd: 95, dmg: 13, reach: 86, w: 94, shape: 'sprite', faceL: true, img: 'hera', h: 124, col: '#9a38d8', cool: 1.1 },
+  goldharbang: { name: '황금 돌하르방', hp: 68, spd: 62, dmg: 12, reach: 72, w: 76, shape: 'sprite', faceL: true, img: 'goldharbang', h: 128, col: '#ffd236', cool: 2.1, ranged: 'coin', keep: 250 },
+  goldhand:    { name: '황금 손아귀', hp: 65, spd: 0,  dmg: 22, reach: 74, w: 92, shape: 'sprite', img: 'goldhand', h: 106, col: '#ffd236', cool: 1, trap: 'pop' },
+  midas:       { name: '제주 귤까지 금덩이로 만든 금투자왕 미다스', hp: 95, spd: 88, dmg: 14, reach: 90, w: 96, shape: 'sprite', faceL: true, img: 'midas', h: 122, col: '#ffd236', cool: 1.2, charger: true },
+  seahorse:    { name: '해마 기병',   hp: 56, spd: 114, dmg: 12, reach: 78, w: 70, shape: 'sprite', faceL: true, img: 'seahorse', h: 124, col: '#18a8d8', cool: 1.1, charger: true, fly: true },
+  geyser:      { name: '바다 물기둥', hp: 65, spd: 0,  dmg: 24, reach: 74, w: 82, shape: 'sprite', img: 'geyser', h: 124, col: '#48d8f0', cool: 1, trap: 'pop' },
+  poseidon:    { name: '마라도 짜장면 독점 노리는 폭군 포세이돈', hp: 100, spd: 96, dmg: 15, reach: 96, w: 104, shape: 'sprite', faceL: true, img: 'poseidon', h: 128, col: '#1488c8', cool: 1.1 }
 };
 
 // ================== 스테이지 데이터 ==================
@@ -283,7 +330,9 @@ const POWERS_ = [
   { name: '바람의 걸음', desc: '이동 속도 +20%' },
   { name: '풍요의 손길', desc: '귤이 훨씬 자주 나온다' },
   { name: '생명의 빛', desc: '최대 체력 +30%' },
-  { name: '설문대의 기운', desc: '필살기 충전 +60%' }
+  { name: '설문대의 기운', desc: '필살기 충전 +60%' },
+  { name: '사계절의 발걸음', desc: '피격 무적 +50% · 이동 속도 +15%' },
+  { name: '가믄장아기의 복주머니', desc: '귤 드롭·점수 2배 · 황금 귤 대량 회복' }
 ];
 const STAGES = [
   { name: '함덕 해변', bg: 'beach', pos: [445, 158],
@@ -340,7 +389,41 @@ const STAGES = [
     lines: ['백록담 밑까지 내려와 나를 구해 주었구나. 이승과 저승의 길이 다시 열렸다.',
             '나는 염라왕의 차사, 죽은 이들의 영혼을 인도하는 강림이다.',
             '바람, 곡식, 생명, 설문대의 기운… 네 신의 힘이 있었기에 벼락거지가 된 제우스를 꺾었구나.',
-            '이제 정말 끝이다. 제주의 다섯 신이 모두 돌아왔다!'] }
+            '이제 정말 끝이다. 제주의 다섯 신이 모두 돌아왔다!'] },
+  // ===== 6~8판 후원자 전용 서부 보너스 에피소드 =====
+  { name: '애월·협재 노을 해안', bg: 'aewol', pos: [182, 182], bonus: true,
+    trapKind: 'jelly', traps: [[560, 440], [1390, 405], [2310, 465], [3260, 425]], trapMark: 'peacockPool', trapMsg: '보라빛 물웅덩이에서 투명 해파리가 튀어나온다!', hint: '애월 모래 위 보라빛 물웅덩이를 밟지 마라! 전기 해파리가 숨어 있다',
+    intro: '제우스가 털리고 도망치자 분노한 아내 헤라가 애월 바다에 강림했다! 사계절의 여신 오늘이를 구하라!',
+    god: '오늘이', godDesc: '시간과 사계절의 여신', godColor: '#ffb8df', godImg: 5, power: POWERS_[4],
+    boss: { kind: 'hera', name: '남편 복수하러 온 맘카페 회장 헤라', scale: 2.15, hp: 720, col: '#9a38d8', hera: true, dmgMul: 1.5 },
+    waves: [['peacock', 'cloud3', 'peacock'], ['peacock', 'achil', 'cloud3', 'peacock'], ['achil', 'peacock', 'kratos', 'peacock', 'cloud3']],
+    minions: ['peacock', 'cloud3'],
+    lines: ['붉은 노을에 얼어붙었던 시간이 다시 흐르기 시작했어! 정말 고마워!',
+            '나는 원천강의 사계절을 다스리는 여신 오늘이야.',
+            '사계절의 발걸음을 나눠 줄게. 훨씬 민첩하고 안전하게 싸울 수 있을 거야!',
+            '서남쪽 산방산으로 가 봐! 미다스 왕이 제주 귤까지 전부 금덩이로 굳혀 버렸어!'] },
+  { name: '산방산 황금 들판', bg: 'sanbang', pos: [128, 304], bonus: true,
+    trapKind: 'goldhand', traps: [[580, 445], [1420, 405], [2300, 465], [3260, 430]], trapMark: 'goldpit', trapMsg: '황금 늪에서 미다스의 손이 솟아오른다!', hint: '반짝이는 황금 웅덩이를 밟지 마라! 황금 손아귀가 발목을 잡는다',
+    intro: '탐욕의 미다스 왕이 산방산 유채꽃과 돌하르방, 귤까지 모조리 금으로 굳혀 버렸다! 복의 여신 가믄장아기를 구하라!',
+    god: '가믄장아기', godDesc: '운명과 복의 여신', godColor: '#ffd43b', godImg: 6, power: POWERS_[5],
+    boss: { kind: 'midas', name: '제주 귤까지 금덩이로 만든 금투자왕 미다스', scale: 2.15, hp: 820, col: '#ffd236', midas: true, dmgMul: 1.55 },
+    waves: [['goldharbang', 'cerb', 'goldharbang'], ['goldharbang', 'kratos', 'achil', 'goldharbang'], ['kratos', 'goldharbang', 'cerb', 'goldharbang', 'achil']],
+    minions: ['goldharbang', 'cerb'],
+    lines: ['차갑게 굳어 있던 귤밭과 유채꽃이 다시 숨을 쉬기 시작했어! 고마워!',
+            '나는 내 복으로 운명을 개척한 제주 복의 여신 가믄장아기란다.',
+            '진짜 복주머니의 기운을 줄게! 이제 귤이 훨씬 많이 쏟아지고 힘도 두 배로 날 거야!',
+            '마지막 결전은 최남단 마라도야! 포세이돈이 태초의 창세 형제신을 가두고 있어!'] },
+  { name: '세상의 끝, 마라도', bg: 'marado', pos: [92, 444], bonus: true,
+    trapKind: 'geyser', traps: [[560, 435], [1400, 465], [2320, 410], [3250, 450]], trapMark: 'foam', trapMsg: '해식동굴에서 거대한 바다 물기둥이 솟구친다!', hint: '마라도 바위 위 하얀 물거품이 끓으면 즉시 피해라! 물기둥이 솟구친다',
+    intro: '대한민국 최남단 마라도! 대양의 폭군 포세이돈이 삼지창으로 바다를 갈랐다. 대파도 장막은 필살기(★)로만 깨진다!',
+    god: '대별왕 & 소별왕', godDesc: '해와 달의 창세 형제신', godColor: '#ffe078', godImg: 7,
+    boss: { kind: 'poseidon', name: '마라도 짜장면 독점 노리는 폭군 포세이돈', scale: 2.45, hp: 1050, col: '#1488c8', poseidon: true, armor: true, dmgMul: 1.7 },
+    waves: [['seahorse', 'octo', 'seahorse'], ['seahorse', 'puffer', 'achil', 'seahorse'], ['seahorse', 'kratos', 'seahorse', 'achil', 'seahorse']],
+    minions: ['seahorse', 'puffer'],
+    lines: ['세상의 끝 마라도까지 건너와 우리 형제를 구해 주었구나!',
+            '태초에 두 개의 해와 달을 쏘아 세상을 바로잡았던 대별왕과 소별왕이다.',
+            '포세이돈의 폭풍도 마침내 잠잠해졌고, 마라도에도 따뜻한 노을과 평화가 돌아왔다.',
+            '후원자 용사님, 수달과 해달과 함께한 제주 대장정을 완벽히 끝마쳤구나!'] }
 ];
 const STORY = [
   '여러분, 아름다운 제주도에는 무려 신이\n18,000이 넘는다는 것 아시나요?',
@@ -351,7 +434,7 @@ const STORY = [
   '다섯 신을 구하고 제주를 되찾아 주세요!'
 ];
 const POWERS = POWERS_;
-function has(i) { return !!G && i < 4 && i < G.st; }          // i번째 신을 이전 판에서 구했으면 그 힘을 쓴다
+function has(i) { return !!G && ((i < 4 && i < G.st) || (i === 4 && G.st >= 6) || (i === 5 && G.st >= 7)); }          // i번째 신을 이전 판에서 구했으면 그 힘을 쓴다
 function fireOn() { return has(0); }                            // 영등할망의 불 무기 (2판부터)
 function wlv() { return has(3) ? 4 : has(2) ? 3 : has(1) ? 2 : has(0) ? 1 : 0; }   // 무기 단계: 0 기본, 1 불(2판~), 2 자청비 선물(3판~), 3 삼승할망 선물(4판~)
 function legendOn() { return charKey === 'haedal' && has(3); }  // 해달 전설의 지팡이 (5판)
@@ -853,6 +936,84 @@ const BGM_TRACKS = {
       74,0,76,79, 81,0,79,78, 79,0,0,0, 79,0,0,0
     ],
     drm: 'T...............C...............T...............C...............'
+  },
+  // 6장 신화 (오늘이 · 원천강): 노을빛 사계절 서정 하프·플루트
+  tale5: {
+    bpm: 82, inst: 'flute', arp: 'harp', vol: 0.14,
+    chords: [[57,60,64],[53,57,60],[55,59,62],[52,55,59], [53,57,60],[55,59,62],[57,60,64],[55,59,62]],
+    arpPat: [0,1,2,1, 0,2,1,2],
+    mel: [
+      76,0,0,79, 81,0,79,76, 74,0,76,0, 72,0,0,0,
+      74,0,0,76, 79,0,76,74, 76,0,0,0, 72,0,0,0,
+      81,0,0,83, 84,0,81,79, 76,0,79,76, 74,0,0,0,
+      72,0,74,76, 79,0,76,74, 72,0,0,0, 72,0,0,0
+    ],
+    drm: 'T...............................T...............................'
+  },
+  // 7장 신화 (가믄장아기 · 삼공본풀이): 따뜻하고 당찬 황금 선율
+  tale6: {
+    bpm: 88, inst: 'celesta', arp: 'harp', vol: 0.14,
+    chords: [[50,57,62],[55,59,62],[57,61,64],[50,57,62], [47,54,59],[55,59,62],[57,61,64],[50,57,62]],
+    arpPat: [0,2,1,2, 0,1,2,1],
+    mel: [
+      74,0,78,0, 81,0,78,76, 74,0,71,0, 74,0,0,0,
+      78,0,81,0, 83,0,81,78, 76,0,0,0, 78,0,0,0,
+      81,0,83,81, 78,0,74,0, 76,0,78,76, 74,0,0,0,
+      71,0,74,78, 81,0,78,76, 74,0,0,0, 74,0,0,0
+    ],
+    drm: 'T...............C...............T...............C...............'
+  },
+  // 8장 신화 (대별왕·소별왕 · 천지왕본풀이): 웅장한 태초 창세 테마
+  tale7: {
+    bpm: 78, inst: 'flute', arp: 'epiano', vol: 0.15,
+    chords: [[52,55,59],[48,55,60],[50,57,62],[52,55,59], [48,52,55],[50,57,62],[54,59,62],[52,59,64]],
+    arpPat: [0,1,2,1, 2,1,0,2],
+    mel: [
+      76,0,0,79, 83,0,81,79, 76,0,74,0, 76,0,0,0,
+      79,0,0,81, 83,0,86,0, 83,0,81,79, 76,0,0,0,
+      83,0,0,86, 88,0,86,83, 81,0,79,76, 74,0,0,0,
+      76,0,79,81, 83,0,81,79, 76,0,0,0, 76,0,0,0
+    ],
+    drm: 'T.......C.......T.......C.......T.......C.......T.......C.......'
+  },
+  // 6판 애월·협재 노을 해안: 경쾌하면서도 붉은 노을빛 어드벤처
+  stage5: {
+    bpm: 120, inst: 'epiano', arp: 'harp', vol: 0.15,
+    chords: [[57,60,64],[53,57,60],[55,59,62],[52,55,59], [57,60,64],[53,57,60],[50,53,57],[52,56,59]],
+    arpPat: [0,1,2,1, 0,2,1,2],
+    mel: [
+      76,0,79,76, 81,0,79,0, 74,0,76,74, 72,0,71,0,
+      72,0,76,0, 79,0,76,74, 76,0,0,0, 72,0,0,0,
+      81,0,84,81, 79,0,76,0, 74,0,77,74, 76,0,79,0,
+      81,0,79,76, 74,0,72,71, 69,0,0,0, 76,0,0,0
+    ],
+    drm: 'B...S...B.B.S...B...S...B.B.S.W.B...S...B.B.S...B...S...B.B.S.C.'
+  },
+  // 7판 산방산 황금 들판: 반짝이는 황금빛 행진 + 미스터리 리듬
+  stage6: {
+    bpm: 124, inst: 'celesta', arp: 'epiano', vol: 0.15,
+    chords: [[50,53,57],[46,50,53],[48,52,55],[45,49,52], [50,53,57],[55,58,62],[48,52,55],[45,49,52]],
+    arpPat: [0,2,1,2, 0,1,2,1],
+    mel: [
+      74,0,77,74, 81,0,79,77, 74,0,72,74, 76,0,0,0,
+      77,0,81,77, 79,0,76,74, 72,0,74,76, 74,0,0,0,
+      81,0,84,81, 79,0,77,74, 77,0,79,81, 76,0,0,0,
+      74,0,76,77, 81,0,79,76, 74,0,0,0, 74,0,0,0
+    ],
+    drm: 'B...S.W.B.B.S...B...S.W.B.B.S.C.B...S.W.B.B.S...B...S.W.B.B.S.C.'
+  },
+  // 8판 최남단 마라도: 거센 파도와 폭풍을 뚫는 클라이맥스 행진곡
+  stage7: {
+    bpm: 132, inst: 'flute', arp: 'epiano', vol: 0.16,
+    chords: [[52,55,59],[48,52,55],[50,54,57],[47,51,54], [52,55,59],[55,59,62],[50,54,57],[47,51,54]],
+    arpPat: [0,1,2,1, 2,1,0,2],
+    mel: [
+      76,0,79,83, 81,0,79,76, 74,0,76,79, 78,0,0,0,
+      79,0,83,86, 83,0,81,79, 78,0,79,81, 76,0,0,0,
+      83,0,86,88, 86,0,83,81, 79,0,81,83, 78,0,0,0,
+      76,0,78,79, 83,0,81,78, 76,0,0,0, 76,0,0,0
+    ],
+    drm: 'B.W.S...B.B.S.W.B.W.S...B.B.S.C.B.W.S...B.B.S.W.B.W.S.B.S.B.S.C.'
   }
 };
 
@@ -862,12 +1023,12 @@ function desiredBGM() {
   if (scene === 'title' || scene === 'select') return 'title';
   if (scene === 'map') return 'map';
   if (scene === 'shop') return 'shop';
-  if (scene === 'tale' && TALE) return 'tale' + TALE.st;
+  if (scene === 'tale' && TALE) return BGM_TRACKS['tale' + TALE.st] ? 'tale' + TALE.st : 'tale0';
   if (scene === 'play' && G) {
     if (G.phase === 'rescue') return 'rescue';
     if (G.phase === 'dying') return 'over';
-    if (G.bossSpawned && G.bossRef && G.bossRef.hp > 0) return G.st === 4 ? 'bossFinal' : 'boss';
-    return 'stage' + G.st;
+    if (G.bossSpawned && G.bossRef && G.bossRef.hp > 0) return (G.st === 4 || G.st === 7) ? 'bossFinal' : 'boss';
+    return BGM_TRACKS['stage' + G.st] ? 'stage' + G.st : 'stage0';
   }
   if (scene === 'clear') return 'rescue';
   if (scene === 'over') return 'over';
@@ -1125,9 +1286,9 @@ function loadSprites() {
     IMG[id] = im;
     jobs.push(new Promise(r => { im.onload = () => { TINT[id] = makeTint(im); r(); }; im.onerror = r; }));
   }
-  for (const n of ['octo', 'puffer', 'kraken', 'shark', 'boar2', 'crow2', 'dok2', 'blackpig', 'fox', 'cloud3', 'panda', 'kanga', 'achil', 'kratos', 'cerb', 'harbang', 'hawk', 'icearch', 'dragon', 'zeus', 'flytrap', 'haiske', 'rulk', 'zhands']) { const im = new Image(); im.src = 'img/en_' + n + '.png'; IMG['en_' + n] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
+  for (const n of ['octo', 'puffer', 'kraken', 'shark', 'boar2', 'crow2', 'dok2', 'blackpig', 'fox', 'cloud3', 'panda', 'kanga', 'achil', 'kratos', 'cerb', 'harbang', 'hawk', 'icearch', 'dragon', 'zeus', 'flytrap', 'haiske', 'rulk', 'zhands', 'hera', 'midas', 'poseidon', 'peacock', 'jelly', 'goldharbang', 'goldhand', 'seahorse', 'geyser']) { const im = new Image(); im.src = 'img/en_' + n + '.png'; IMG['en_' + n] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
   for (const id of ['sudal_swordF', 'haedal_bodyF', 'haedal_tailF', 'haedal_footlF', 'haedal_footrF', 'sudal_shieldK', 'haedal_bodyI', 'haedal_tailI', 'haedal_footlI', 'haedal_footrI', 'sudal_swordD', 'haedal_bodyL', 'haedal_tailL', 'haedal_footlL', 'haedal_footrL', 'sudal_swordA', 'sudal_shieldA', 'sudal_tailA', 'sudal_bodyA', 'sudal_footA', 'haedal_bodyA', 'haedal_tailA', 'haedal_footlA', 'haedal_footrA']) { const im = new Image(); im.src = 'img/' + id + '.png'; IMG[id] = im; jobs.push(new Promise(r => { im.onload = () => { TINT[id] = makeTint(im); r(); }; im.onerror = r; })); }
-  for (let i = 0; i < 5; i++) { const im = new Image(); im.src = 'img/god_' + i + '.png'; IMG['god_' + i] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
+  for (let i = 0; i < 8; i++) { const im = new Image(); im.src = 'img/god_' + i + '.png'; IMG['god_' + i] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
   { const im = new Image(); im.src = 'img/seolmundae_hand.png'; IMG['seolmundae_hand'] = im; jobs.push(new Promise(r => { im.onload = r; im.onerror = r; })); }
   return Promise.all(jobs);
 }
@@ -2175,11 +2336,13 @@ function drawShop(t) {
     ctx.restore();
     if (save.supporter) {
       txt('👑 후원자 VIP · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
-      txt('응원해 주셔서 고마워요! 수달·해달 모두 자유롭게 입혀보세요 🍊', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+      txt(bonusUnlocked()
+        ? '응원 감사해요! 전설 풀세트 + 서쪽 보너스 6~8판 개방 완료! 👑🌅'
+        : '응원 감사해요! 전설 풀세트 장착 & 5판 클리어 후 보너스 6~8판 개방! 🍊', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
       button(bx0 + bw0 - 134, by0 + 14, 120, 42, '✨ 풀세트 장착', () => equipVipFullSet(shopChar), { bg: '#ffd43b', size: 16 });
     } else {
-      txt('👑 후원자 전용 · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
-      txt('리틀리 응원 감사 코드 입력 시 전설 4종 + 보너스 500 귤 즉시 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+      txt('👑 후원자 전용 · 전설 풀세트 + 보너스 6~8판', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
+      txt('감사 코드 입력 시 전설 4종 + 500 귤 + 서쪽 보너스 6~8판(5판 후) 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
       button(bx0 + bw0 - 126, by0 + 14, 112, 42, '🎁 코드 입력', openCodeModal, { bg: '#ffd43b', size: 16 });
     }
 
@@ -2280,11 +2443,11 @@ function drawShop(t) {
   });
   const goLabel = shopFrom === 'clear' ? '다음 판으로! ▶' : '모험하러 가기 ▶';
   button(rx + 374, ry + rh - 54, 188, 44, goLabel, () => {
-    if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, 4); }
+    if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, maxOpenStage() - 1); loadTaleStage(mapSel); }
     else gotoMap();
   }, { bg: '#ffd43b', size: 19 });
   keyConfirm = () => {
-    if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, 4); }
+    if (shopFrom === 'clear' && G) { gotoMap(); mapSel = Math.min(G.st + 1, maxOpenStage() - 1); loadTaleStage(mapSel); }
     else gotoMap();
   };
 }
@@ -2536,6 +2699,159 @@ function drawBG(type, cam, t) {
       ctx.fillStyle = 'rgba(255,' + (140 + Math.floor(hash(i + 9) * 90)) + ',60,' + (0.4 + hash(i + 4) * 0.5) + ')'; ctx.beginPath(); ctx.arc(ex, ey, 1.5 + hash(i + 6) * 2, 0, Math.PI * 2); ctx.fill();
     }
     const hg = ctx.createRadialGradient(W / 2, 330, 20, W / 2, 330, 460); hg.addColorStop(0, 'rgba(255,90,20,0.35)'); hg.addColorStop(1, 'rgba(255,60,10,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, GROUND_TOP + 40);
+  } else if (type === 'aewol') {
+    // 6판: 애월·협재 노을 해안 (비양도 + 에메랄드 노을 바다 + 공작 깃털 빛가루)
+    let g = ctx.createLinearGradient(0, 0, 0, 240);
+    g.addColorStop(0, '#3a1858'); g.addColorStop(0.45, '#b8426e'); g.addColorStop(0.85, '#ff8e52'); g.addColorStop(1, '#ffd478');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 242);
+    // 수평선 노을 태양
+    const sx = 680 - cam * 0.03;
+    const sg = ctx.createRadialGradient(sx, 212, 12, sx, 212, 150);
+    sg.addColorStop(0, '#fff7c8'); sg.addColorStop(0.35, 'rgba(255,165,80,0.75)'); sg.addColorStop(1, 'rgba(255,90,130,0)');
+    circ(sx, 212, 150, sg); circ(sx, 214, 44, '#fff2b0');
+    // 구름
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 250 - cam * 0.06 - t * 8) % 1250 + 1250) % 1250 - 150;
+      ell(cx, 62 + (i % 3) * 24, 78, 16, 'rgba(255,180,150,0.45)'); ell(cx + 46, 56 + (i % 3) * 24, 48, 13, 'rgba(255,215,170,0.4)');
+    }
+    // 비양도 실루엣
+    for (let k = -1; k < 3; k++) {
+      const bx = k * 1150 + 420 - (cam * 0.18) % 1150;
+      ctx.fillStyle = '#4e345c';
+      ctx.beginPath(); ctx.moveTo(bx - 165, 240); ctx.quadraticCurveTo(bx - 70, 178, bx - 10, 184); ctx.quadraticCurveTo(bx + 45, 166, bx + 95, 200); ctx.lineTo(bx + 165, 240); ctx.closePath(); ctx.fill();
+    }
+    // 에메랄드-노을 바다
+    g = ctx.createLinearGradient(0, 236, 0, GROUND_TOP);
+    g.addColorStop(0, '#2a788e'); g.addColorStop(0.5, '#25a8a6'); g.addColorStop(1, '#7de0cc');
+    ctx.fillStyle = g; ctx.fillRect(0, 236, W, GROUND_TOP - 236);
+    // 바다 위 태양 반사
+    for (let r = 0; r < 6; r++) ell(sx + Math.sin(t * 2 + r) * 14, 248 + r * 14, 65 - r * 7, 4, 'rgba(255,220,140,0.42)');
+    ctx.strokeStyle = 'rgba(255,235,210,0.55)'; ctx.lineWidth = 2;
+    for (let r = 0; r < 4; r++) { ctx.beginPath(); for (let x = 0; x <= W; x += 22) { const yy = 256 + r * 20 + Math.sin(x * 0.03 + t * 2.2 + r) * 3; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke(); }
+    // 노을빛 협재 모래사장
+    g = ctx.createLinearGradient(0, GROUND_TOP, 0, H);
+    g.addColorStop(0, '#f4cca4'); g.addColorStop(1, '#dfad86');
+    ctx.fillStyle = g; ctx.fillRect(0, GROUND_TOP - 8, W, H);
+    ctx.fillStyle = 'rgba(255,245,235,0.75)';
+    ctx.beginPath(); ctx.moveTo(0, GROUND_TOP - 8);
+    for (let x = 0; x <= W; x += 16) ctx.lineTo(x, GROUND_TOP - 8 + Math.sin(x * 0.05 + t * 3) * 4);
+    ctx.lineTo(W, GROUND_TOP + 2); ctx.lineTo(0, GROUND_TOP + 2); ctx.fill();
+    groundDetail(cam, (i, x) => {
+      if (hash(i) < 0.35) {
+        const w = 22 + hash(i + 3) * 14, by = GROUND_TOP + 16;
+        ell(x + 4, by + 2, w + 6, 6, 'rgba(90,50,60,0.32)');
+        ctx.fillStyle = '#4e4656'; ctx.beginPath(); ctx.ellipse(x, by - 8, w, w * 0.55, 0, Math.PI, 0); ctx.fill();
+      }
+      if (hash(i + 55) < 0.25) shell(x + 40, GROUND_TOP + 88 + hash(i + 4) * 60);
+    });
+    // 헤라의 보라·황금 노을 반짝이
+    for (let i = 0; i < 20; i++) {
+      const fx = ((hash(i) * W * 1.3 - cam * 0.35 + t * 18) % W + W) % W, fy = ((hash(i + 5) * GROUND_TOP + Math.sin(t * 2 + i) * 18) % GROUND_TOP + GROUND_TOP) % GROUND_TOP;
+      circ(fx, fy, 2.2, i % 2 ? 'rgba(255,220,120,0.65)' : 'rgba(255,130,220,0.6)');
+    }
+  } else if (type === 'sanbang') {
+    // 7판: 산방산 황금 들판 (산방산 암벽 + 황금 유채꽃 + 24K 저주 황금 귤나무)
+    let g = ctx.createLinearGradient(0, 0, 0, 290);
+    g.addColorStop(0, '#2a1d38'); g.addColorStop(0.5, '#7c4e24'); g.addColorStop(1, '#f4c452');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 295);
+    // 거대한 산방산 돔형 바위산 실루엣
+    { const mx = 520 - cam * 0.05;
+      ctx.fillStyle = '#5e4a38';
+      ctx.beginPath(); ctx.moveTo(mx - 330, 300); ctx.quadraticCurveTo(mx - 230, 120, mx - 90, 96); ctx.quadraticCurveTo(mx, 80, mx + 95, 100); ctx.quadraticCurveTo(mx + 230, 125, mx + 330, 300); ctx.closePath(); ctx.fill();
+      // 황금빛 저주가 번진 산방산 암벽 결
+      ctx.strokeStyle = 'rgba(255,212,60,0.42)'; ctx.lineWidth = 4;
+      for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(mx + i * 52, 118 + Math.abs(i) * 14); ctx.quadraticCurveTo(mx + i * 64, 200, mx + i * 74, 295); ctx.stroke(); }
+    }
+    // 원경 용머리 바다 & 황금 들판 언덕
+    ctx.fillStyle = '#2e6f7a'; ctx.fillRect(0, 268, W, 32);
+    ctx.fillStyle = '#c89b2c'; ctx.fillRect(0, 292, W, GROUND_TOP - 290);
+    for (let k = -1; k < 5; k++) {
+      const tx = k * 280 - (cam * 0.38) % 280 + 80;
+      // 황금으로 굳어버린 귤나무 실루엣
+      ctx.fillStyle = '#6e4512'; ctx.fillRect(tx - 6, 286, 12, 34);
+      circ(tx, 274, 28, '#e8ad1c'); circ(tx - 16, 280, 18, '#ffd43b'); circ(tx + 16, 280, 18, '#d48d10');
+      circ(tx - 8, 268, 4.5, '#fff6a8'); circ(tx + 10, 276, 4.5, '#fff6a8'); circ(tx, 286, 4.5, '#fff6a8');
+    }
+    // 황금 저주 들판 바닥
+    g = ctx.createLinearGradient(0, GROUND_TOP, 0, H);
+    g.addColorStop(0, '#d8a638'); g.addColorStop(1, '#a9741a');
+    ctx.fillStyle = g; ctx.fillRect(0, GROUND_TOP - 6, W, H);
+    groundDetail(cam, (i, x) => {
+      // 황금 유채꽃 다발
+      if (hash(i) < 0.7) {
+        const fy = GROUND_TOP + 28 + hash(i + 2) * 120;
+        ctx.strokeStyle = '#7c5a12'; ctx.lineWidth = 2;
+        for (let k = -2; k <= 2; k++) {
+          ctx.beginPath(); ctx.moveTo(x + k * 6, fy); ctx.lineTo(x + k * 7, fy - 18); ctx.stroke();
+          circ(x + k * 7, fy - 20, 4.5, '#ffe858');
+        }
+      }
+      if (hash(i + 17) < 0.35) ell(x + 80, GROUND_TOP + 135, 22, 8, '#7d5618');
+    });
+    // 떠다니는 황금 가루
+    for (let i = 0; i < 28; i++) {
+      const gx = (hash(i + 3) * W + Math.sin(t + i) * 16) % W, gy = (hash(i + 8) * H - t * (16 + hash(i) * 20) % H + H) % H;
+      sparkle(gx, gy, 3 + hash(i) * 4, 0.35 + 0.45 * Math.sin(t * 4 + i));
+    }
+  } else if (type === 'marado') {
+    // 8판: 대한민국 최남단 마라도 (폭풍 대양 + 마라도 하얀 등대 + 거친 파도 & 번개)
+    const phase2 = G && G.bossRef && G.bossRef.hp < G.bossRef.maxHp * 0.5;
+    let g = ctx.createLinearGradient(0, 0, 0, 250);
+    g.addColorStop(0, phase2 ? '#050c1c' : '#0b2238'); g.addColorStop(0.6, phase2 ? '#0e2d4c' : '#1b506e'); g.addColorStop(1, phase2 ? '#1f5e7a' : '#3a869a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 252);
+    if (Math.sin(t * (phase2 ? 3.2 : 1.5)) > 0.985) { ctx.fillStyle = 'rgba(170,245,255,0.28)'; ctx.fillRect(0, 0, W, H); }
+    for (let i = 0; i < 7; i++) {
+      const cx = ((i * 195 - t * 22 - cam * 0.06) % 1365 + 1365) % 1365 - 180;
+      ell(cx, 54 + (i % 3) * 26, 118, 32, 'rgba(12,28,44,0.86)'); ell(cx + 55, 44 + (i % 3) * 26, 74, 26, 'rgba(20,46,66,0.8)');
+    }
+    // 끝없는 최남단 수평선과 거친 파도
+    g = ctx.createLinearGradient(0, 236, 0, GROUND_TOP);
+    g.addColorStop(0, '#093452'); g.addColorStop(0.55, '#126488'); g.addColorStop(1, '#2694b0');
+    ctx.fillStyle = g; ctx.fillRect(0, 236, W, GROUND_TOP - 236);
+    for (let r = 0; r < 5; r++) {
+      ctx.strokeStyle = r % 2 ? 'rgba(190,250,255,0.55)' : 'rgba(120,220,240,0.4)'; ctx.lineWidth = 3;
+      ctx.beginPath(); for (let x = 0; x <= W; x += 18) { const yy = 248 + r * 19 + Math.sin(x * 0.035 + t * 3.8 + r * 1.4) * 5; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
+    }
+    // 마라도 상징: 하얀 등대와 회전 불빛!
+    { const lx = 730 - cam * 0.08, ly = 292;
+      // 등대 회전 빔
+      const beamA = Math.sin(t * 1.4) * 0.35;
+      ctx.save(); ctx.translate(lx, ly - 102); ctx.rotate(beamA);
+      const bgL = ctx.createLinearGradient(0, 0, -420, 0);
+      bgL.addColorStop(0, 'rgba(255,248,180,0.55)'); bgL.addColorStop(1, 'rgba(255,248,180,0)');
+      ctx.fillStyle = bgL; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-420, -76); ctx.lineTo(-420, 76); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // 절벽 기단 & 등대 탑
+      ctx.fillStyle = '#252b36'; ctx.beginPath(); ctx.ellipse(lx, ly + 12, 85, 24, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#f2f7fa'; ctx.strokeStyle = '#1b2b3a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(lx - 18, ly); ctx.lineTo(lx - 12, ly - 95); ctx.lineTo(lx + 12, ly - 95); ctx.lineTo(lx + 18, ly); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a3d4e'; ctx.fillRect(lx - 16, ly - 100, 32, 8);
+      ctx.fillStyle = '#fff59d'; ctx.fillRect(lx - 10, ly - 114, 20, 14);
+      ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.arc(lx, ly - 114, 13, Math.PI, 0); ctx.fill();
+    }
+    // 마라도 평평한 현무암 절벽 대지 & 초원
+    ctx.fillStyle = '#1e2730'; ctx.fillRect(0, GROUND_TOP - 14, W, 20);
+    g = ctx.createLinearGradient(0, GROUND_TOP, 0, H);
+    g.addColorStop(0, '#3e544c'); g.addColorStop(0.55, '#334242'); g.addColorStop(1, '#242c33');
+    ctx.fillStyle = g; ctx.fillRect(0, GROUND_TOP, W, H);
+    // 절벽 끝 부서지는 흰 파도 포말
+    ctx.fillStyle = 'rgba(220,252,255,0.72)';
+    ctx.beginPath(); ctx.moveTo(0, GROUND_TOP - 12);
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, GROUND_TOP - 12 + Math.sin(x * 0.06 + t * 4.5) * 4);
+    ctx.lineTo(W, GROUND_TOP - 2); ctx.lineTo(0, GROUND_TOP - 2); ctx.fill();
+    groundDetail(cam, (i, x) => {
+      if (hash(i) < 0.5) ell(x + 25, GROUND_TOP + 35 + hash(i + 3) * 110, 26, 9, '#28303a');
+      if (hash(i + 19) < 0.45) {
+        ctx.strokeStyle = '#5c8256'; ctx.lineWidth = 2.5;
+        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x + 70 + k * 6, GROUND_TOP + 18); ctx.lineTo(x + 68 + k * 6 + Math.sin(t * 5 + i) * 4, GROUND_TOP + 4); ctx.stroke(); }
+      }
+    });
+    // 휘몰아치는 바닷바람 빗줄기/물보라
+    ctx.strokeStyle = 'rgba(200,245,255,0.35)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 45; i++) {
+      const rx = ((hash(i) * W - t * 280) % W + W) % W, ry = ((hash(i + 4) * H + t * 420) % H);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 10, ry + 16); ctx.stroke();
+    }
   }
 }
 function buckwheat(x, y, s, wither) {
@@ -2839,7 +3155,10 @@ function spawnEnemy(kind, x, y, boss) {
     if (B.piglets) e.pigCD = 2.2;
     if (B.laser) { e.laserCD = 4; e.laserCh = B.charge || 3; e.laserFire = !!B.fire; e.laserSay = B.say || '퇴근 좀 하자!!'; }
     if (B.ink) e.inkCD = 3;
-    if (B.armor) { e.armor = true; e.armorT = 0; e.boltCD = 4; e.sumCD = 8; }
+    if (B.armor) { e.armor = true; e.armorT = 0; e.boltCD = 4; e.sumCD = 8; e.armorLabel = B.poseidon ? '대파도 장막' : '먹구름 장막'; }
+    if (B.hera) { e.heraCD = 3.2; e.heraBoltCD = 5.0; }
+    if (B.midas) { e.midasCD = 3.0; e.midasRainCD = 4.6; }
+    if (B.poseidon) { e.posWaveCD = 3.2; e.posPhase2 = false; }
   }
   e.maxHp = e.hp;
   G.enemies.push(e);
@@ -2873,17 +3192,18 @@ function enemyFire(e, K) {               // 일반 적의 원거리 공격
     G.bolts.push({ x: Math.max(lo, Math.min(hi, P.x)), y: Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, P.y)), t: 0.9, hit: false, dmg: e.dmg, small: true });
     sfx('shot');
   } else {
-    const sp = { bamboo: [430, 62, 40], fire: [390, 48, 70], spear: [620, 74, 60], stone: [400, 80, 40], wind: [450, 30, 40], ice: [680, 70, 60] }[K.ranged];
-    G.eshots.push({ type: K.ranged, x: e.x + e.dir * sp[2], y: e.y, z: sp[1], vx: e.dir * sp[0], dmg: e.dmg, life: 1.8, rot: 0, hit: false });
-    sfx(K.ranged === 'fire' || K.ranged === 'ice' ? 'shot' : 'swing');
+    const sp = { bamboo: [430, 62, 40], fire: [390, 48, 70], spear: [620, 74, 60], stone: [400, 80, 40], wind: [450, 30, 40], ice: [680, 70, 60], feather: [510, 66, 48], coin: [460, 72, 46] }[K.ranged];
+    G.eshots.push({ type: K.ranged, x: e.x + e.dir * sp[2], y: e.y, z: sp[1], vx: e.dir * sp[0], vy: 0, dmg: e.dmg, life: 1.9, rot: 0, hit: false });
+    sfx(K.ranged === 'fire' || K.ranged === 'ice' || K.ranged === 'feather' ? 'shot' : 'swing');
   }
 }
 
 // ---------- 전투 판정 ----------
 function hurtEnemy(e, dmg, dir, kb) {
   if (e.state === 'dead') return;
-  if (e.boss && e.armor) {            // 먹구름 장막: 필살기만 뚫는다
-    if (G.P.state === 'special' || G.specHit) { e.armor = false; e.armorT = 9; G.banner = '먹구름 장막이 깨졌다! 지금이 기회!'; G.bannerT = 2; G.shake = 0.5; sfx('boss'); }
+  if (e.boss && e.armor) {            // 먹구름/대파도 장막: 필살기만 뚫는다
+    const lbl = e.armorLabel || '먹구름 장막';
+    if (G.P.state === 'special' || G.specHit) { e.armor = false; e.armorT = 9; G.banner = lbl + '이 깨졌다! 지금이 기회!'; G.bannerT = 2; G.shake = 0.5; sfx('boss'); }
     else dmg = Math.max(1, Math.round(dmg * 0.15));
   }
   e.hp -= dmg;
@@ -2891,14 +3211,14 @@ function hurtEnemy(e, dmg, dir, kb) {
   e.kbx = dir * (e.boss ? kb * 0.15 : kb);
   if (!e.boss && (e.state === 'windup' || e.state === 'charge' || e.state === 'chargeWind')) { e.state = 'walk'; e.cool = 0.8; }
   G.P.gauge = Math.min(100, G.P.gauge + (has(3) ? 8 : 5));
-  G.score += dmg;
+  G.score += has(5) ? Math.round(dmg * 1.5) : dmg;
   G.nums.push({ x: e.x, y: e.y - e.z - 70 * e.scale, v: dmg, t: 0.8 });
   for (let i = 0; i < 6; i++) G.fx.push({ type: 'spark', x: e.x + (Math.random() - 0.5) * 20, y: e.y - e.z - 40 * e.scale + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 250, t: 0.35, col: '#fff7a8' });
   sfx('hit');
   if (e.hp <= 0) {
-    e.state = 'dead'; e.t = e.boss ? 1.4 : 0.7; e.kbx = dir * 260; G.score += e.boss ? 1000 : 50;
+    e.state = 'dead'; e.t = e.boss ? 1.4 : 0.7; e.kbx = dir * 260; G.score += (e.boss ? 1000 : 50) * (has(5) ? 2 : 1);
     sfx('die');
-    if (!e.boss && Math.random() < (has(1) ? 0.4 : 0.22)) G.items.push({ x: e.x, y: e.y, t: 0 });
+    if (!e.boss && Math.random() < (has(5) ? 0.72 : has(1) ? 0.4 : 0.22)) G.items.push({ x: e.x, y: e.y, t: 0, gold: has(5) && Math.random() < 0.45 });
     if (e.boss) {
       G.enemies.forEach(o => { if (o !== e && o.state !== 'dead') { o.state = 'dead'; o.t = 0.7; } });
       G.queue = []; G.slow = 0.25; G.shake = 0.6;
@@ -2911,7 +3231,7 @@ function hurtPlayer(dmg, dir, force) {
   if ((P.invul > 0 && !force) || P.state === 'down' || G.phase !== 'play') return;
   if (charKey === 'sudal' && !G.shield) dmg = Math.round(dmg * 0.7);
   if (has(3)) dmg = Math.max(1, Math.round(dmg * 0.5));   // 광전사의 갑주: 방어력 2배
-  P.hp -= dmg; P.invul = 1.0; P.state = 'hurt'; P.t = 0.35; P.kbx = dir * 280; P.combo = 0;
+  P.hp -= dmg; P.invul = has(4) ? 1.5 : 1.0; P.state = 'hurt'; P.t = 0.35; P.kbx = dir * 280; P.combo = 0;
   G.shake = 0.25; sfx('hurt');
   G.nums.push({ x: P.x, y: P.y - 140, v: dmg, t: 0.8, bad: true });
   if (P.hp <= 0) { P.hp = 0; P.state = 'down'; P.t = 1.8; G.phase = 'dying'; }
@@ -2954,11 +3274,14 @@ function updatePlay(dt) {
       if (P.state === 'atk') P.x += P.dir * 40 * dt;
       if (P.t <= 0) { P.state = 'idle'; P.spin = 0; }
     } else {
-      const spd = c.speed * (has(0) ? 1.2 : 1) * (has(3) ? 1.5 : 1);
+      const spd = c.speed * (has(0) ? 1.2 : 1) * (has(3) ? 1.5 : 1) * (has(4) ? 1.15 : 1);
       P.x += input.mx * spd * dt; P.y += input.my * spd * 0.65 * dt;
       if (input.mx > 0.1) P.dir = 1; else if (input.mx < -0.1) P.dir = -1;
       P.state = (Math.abs(input.mx) + Math.abs(input.my) > 0.1) ? 'walk' : 'idle';
-      if (P.state === 'walk') P.walkT += dt;
+      if (P.state === 'walk') {
+        P.walkT += dt;
+        if (has(4) && Math.random() < 0.25) G.fx.push({ type: 'spark', x: P.x + (Math.random() - 0.5) * 26, y: P.y - 10, vx: -P.dir * 35, vy: -45 - Math.random() * 40, t: 0.45, col: ['#ff9ec8', '#7ad96e', '#ff8c42', '#9ee8ff'][Math.floor(Math.random() * 4)] });
+      }
       if (canAct && input.c && P.z === 0) { P.vz = 560; sfx('jump'); }
       if (canAct && input.s && P.gauge >= 100) doSpecial();
       else if (canAct && input.a && P.atkCD <= 0) doAttack();
@@ -2993,17 +3316,85 @@ function updatePlay(dt) {
   }
   { const bb = G.bossRef, P = G.P;
     if (bb && bb.hp > 0 && bb.boltCD !== undefined && G.phase === 'play' && G.bossSpawned) {
-      if (bb.armorT > 0) { bb.armorT -= dt; if (bb.armorT <= 0) { bb.armor = true; G.banner = '먹구름 장막이 다시 덮였다!'; G.bannerT = 1.8; } }
+      if (bb.armorT > 0) { bb.armorT -= dt; if (bb.armorT <= 0) { bb.armor = true; G.banner = (bb.armorLabel || '먹구름 장막') + '이 다시 덮였다!'; G.bannerT = 1.8; } }
       bb.boltCD -= dt;
       if (bb.boltCD <= 0) {
-        const half = bb.hp < bb.maxHp * 0.5; bb.boltCD = half ? 4 : 5.5;
+        const half = bb.hp < bb.maxHp * 0.5; bb.boltCD = half ? (bb.posWaveCD !== undefined ? 3.5 : 4) : 5.5;
         for (let k = 0; k < (half ? 4 : 3); k++) {
           const bx = k === 0 ? P.x : P.x + (Math.random() - 0.5) * 420, by = k === 0 ? P.y : P.y + (Math.random() - 0.5) * 120;
-          G.bolts.push({ x: Math.max(G.lockCam + 60, Math.min(G.lockCam + W - 60, bx)), y: Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, by)), t: 1.0, hit: false });
+          G.bolts.push({ x: Math.max(G.lockCam + 60, Math.min(G.lockCam + W - 60, bx)), y: Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, by)), t: 1.0, hit: false, sea: bb.posWaveCD !== undefined });
         }
       }
       bb.sumCD -= dt;
       if (bb.sumCD <= 0 && !G.queue.length) { bb.sumCD = 9; G.queue.push({ k: G.S.minions[0], side: 1 }, { k: G.S.minions[1], side: -1 }); }
+    }
+    // 6판 보스 헤라: 공작 깃털 부채꼴 탄막 + 질투의 분홍 번개
+    if (bb && bb.hp > 0 && bb.heraCD !== undefined && G.phase === 'play' && G.bossSpawned) {
+      const half = bb.hp < bb.maxHp * 0.5;
+      bb.heraCD -= dt;
+      if (bb.heraCD <= 0) {
+        bb.heraCD = half ? 3.2 : 4.4;
+        bb.dir = P.x > bb.x ? 1 : -1;
+        G.say = { text: half ? '제주 노을은 오늘부로 내 거다!!' : '감히 우리 제우스를 건드려?!', e: bb, t: 1.8 };
+        sfx('shot');
+        const cnt = half ? 5 : 3;
+        for (let k = 0; k < cnt; k++) {
+          const sp = (k - (cnt - 1) / 2) * 85;
+          G.eshots.push({ type: 'feather', x: bb.x + bb.dir * 70, y: bb.y, z: 95, vx: bb.dir * 470, vy: sp, dmg: Math.round(bb.dmg * 0.65), life: 2.1, rot: 0, hit: false });
+        }
+      }
+      bb.heraBoltCD -= dt;
+      if (bb.heraBoltCD <= 0) {
+        bb.heraBoltCD = half ? 3.8 : 5.2;
+        for (let k = 0; k < (half ? 3 : 2); k++) {
+          const bx = k === 0 ? P.x : P.x + (Math.random() - 0.5) * 340, by = k === 0 ? P.y : P.y + (Math.random() - 0.5) * 110;
+          G.bolts.push({ x: Math.max(G.lockCam + 60, Math.min(G.lockCam + W - 60, bx)), y: Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, by)), t: 1.0, hit: false, dmg: 16, pink: true });
+        }
+      }
+    }
+    // 7판 보스 미다스 왕: 24K 금화 폭격 + 황금 코인 연사
+    if (bb && bb.hp > 0 && bb.midasCD !== undefined && G.phase === 'play' && G.bossSpawned) {
+      const half = bb.hp < bb.maxHp * 0.5;
+      bb.midasCD -= dt;
+      if (bb.midasCD <= 0) {
+        bb.midasCD = half ? 3.0 : 4.2;
+        bb.dir = P.x > bb.x ? 1 : -1;
+        G.say = { text: half ? '귤도 오름도 다 24K 순금이다!!' : '내 손에 닿으면 황금 동상이다!!', e: bb, t: 1.8 };
+        sfx('shot');
+        for (let k = -1; k <= 1; k++) {
+          G.eshots.push({ type: 'coin', x: bb.x + bb.dir * 75, y: bb.y + k * 28, z: 85, vx: bb.dir * (480 + Math.abs(k) * 40), vy: k * 55, dmg: Math.round(bb.dmg * 0.65), life: 2.0, rot: 0, hit: false });
+        }
+      }
+      bb.midasRainCD -= dt;
+      if (bb.midasRainCD <= 0) {
+        bb.midasRainCD = half ? 3.6 : 4.8;
+        for (let k = 0; k < (half ? 4 : 3); k++) {
+          const bx = k === 0 ? P.x : P.x + (Math.random() - 0.5) * 400, by = k === 0 ? P.y : P.y + (Math.random() - 0.5) * 120;
+          G.bolts.push({ x: Math.max(G.lockCam + 60, Math.min(G.lockCam + W - 60, bx)), y: Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, by)), t: 1.0, hit: false, dmg: 18, gold: true });
+        }
+      }
+    }
+    // 8판 최종 보스 포세이돈: 마라도 대파도 웨이브 + 2페이즈 각성!
+    if (bb && bb.hp > 0 && bb.posWaveCD !== undefined && G.phase === 'play' && G.bossSpawned) {
+      const half = bb.hp < bb.maxHp * 0.5;
+      if (half && !bb.posPhase2) {
+        bb.posPhase2 = true;
+        G.say = { text: '마라도 짜장면 못 먹어서 열받았다!! 대파도를 받아라!!', e: bb, t: 2.6 };
+        G.banner = '⚡ 포세이돈 2페이즈 각성! 대파도가 몰아친다!'; G.bannerT = 2.4;
+        G.shake = 0.55; sfx('boss');
+      }
+      bb.posWaveCD -= dt;
+      if (bb.posWaveCD <= 0) {
+        bb.posWaveCD = half ? 2.8 : 4.0;
+        bb.dir = P.x > bb.x ? 1 : -1;
+        if (!G.say) G.say = { text: half ? '세상의 끝으로 쓸려가라!!' : '제우스도 헤라도 한심하군! 이 바다는 내 구역이다!', e: bb, t: 1.9 };
+        sfx('special');
+        const ys = half ? [-60, 0, 60] : [-35, 35];
+        for (const dy of ys) {
+          const wy = Math.max(GROUND_TOP + 15, Math.min(GROUND_BOT - 5, P.y + dy));
+          G.eshots.push({ type: 'wave', x: bb.x + bb.dir * 80, y: wy, z: 36, vx: bb.dir * (half ? 520 : 440), vy: 0, dmg: Math.round(bb.dmg * 0.7), life: 2.2, rot: 0, hit: false });
+        }
+      }
     }
     if (bb && bb.hp > 0 && bb.pigCD !== undefined && G.phase === 'play' && G.bossSpawned && bb.state !== 'charge') {
       bb.pigCD -= dt;
@@ -3068,9 +3459,12 @@ function updatePlay(dt) {
     G.inks = G.inks.filter(k => k.life > 0);
     if (G.say) { G.say.t -= dt; if (G.say.t <= 0 || G.say.e.hp <= 0) G.say = null; }
     if (G.inkT > 0) G.inkT -= dt;
-    for (const sh of G.eshots) {                // 날아가는 대나무
-      sh.x += sh.vx * dt; sh.life -= dt; if (sh.type === 'bamboo' || sh.type === 'stone') sh.rot += dt * 14; if (sh.type === 'wind') sh.rot += dt * 10;
-      if (!sh.hit && Math.abs(P.x - sh.x) < 34 && Math.abs(P.y - sh.y) < 26 && P.z < 70) { sh.hit = true; sh.life = 0; hurtPlayer(sh.dmg, Math.sign(sh.vx)); }
+    for (const sh of G.eshots) {                // 적 원거리 투사체 (대나무·불·창·깃털·금화·대파도)
+      sh.x += sh.vx * dt; if (sh.vy) sh.y += sh.vy * dt; sh.life -= dt;
+      if (sh.type === 'bamboo' || sh.type === 'stone' || sh.type === 'coin') sh.rot += dt * 14;
+      if (sh.type === 'wind' || sh.type === 'feather') sh.rot += dt * 10;
+      const hx = sh.type === 'wave' ? 46 : 34, hy = sh.type === 'wave' ? 34 : 26;
+      if (!sh.hit && Math.abs(P.x - sh.x) < hx && Math.abs(P.y - sh.y) < hy && P.z < 72) { sh.hit = true; sh.life = 0; hurtPlayer(sh.dmg, Math.sign(sh.vx)); }
     }
     G.eshots = G.eshots.filter(sh => sh.life > 0);
     if (G.phase !== 'play') { G.inks = []; G.eshots = []; if (G.bossRef && G.bossRef.beam) { G.bossRef.beam = null; } }
@@ -3147,7 +3541,7 @@ function updatePlay(dt) {
   G.shots = G.shots.filter(s => s.life > 0);
   updateShield(dt);
 
-  // 검은 그림자 함정
+  // 함정
   if (G.hintT > 0) G.hintT -= dt;
   for (const tr of G.traps) {
     if (tr.state === 'idle') {
@@ -3164,12 +3558,14 @@ function updatePlay(dt) {
       }
     } else tr.t += dt;
   }
-  // 아이템(귤)
+  // 아이템(귤 / 황금 귤)
   for (const it of G.items) {
     it.t += dt;
     if (Math.abs(it.x - P.x) < 45 && Math.abs(it.y - P.y) < 30 && P.z < 30) {
-      it.got = true; P.hp = Math.min(P.maxHp, P.hp + 25); G.score += 30; sfx('pick');
-      G.nums.push({ x: P.x, y: P.y - 140, v: '+25', t: 0.8, heal: true });
+      it.got = true;
+      const healAmt = it.gold ? 50 : 25, scAmt = (it.gold ? 80 : 30) * (has(5) ? 2 : 1);
+      P.hp = Math.min(P.maxHp, P.hp + healAmt); G.score += scAmt; sfx('pick');
+      G.nums.push({ x: P.x, y: P.y - 140, v: (it.gold ? '★+' : '+') + healAmt, t: 0.85, heal: true });
     }
   }
   G.items = G.items.filter(i => !i.got && i.t < 12);
@@ -3471,8 +3867,10 @@ function drawPlay(t) {
   for (const it of G.items) ents.push({ y: it.y, draw: () => {
     const b = Math.abs(Math.sin(it.t * 5)) * 8;
     ell(it.x, it.y, 14, 5, 'rgba(0,0,0,0.25)');
-    circ(it.x, it.y - 14 - b, 14, '#ff9a1f'); ell(it.x - 4, it.y - 18 - b, 4, 3, 'rgba(255,255,255,0.5)');
-    ell(it.x + 3, it.y - 28 - b, 6, 3, '#3a8f45');
+    if (it.gold) { circ(it.x, it.y - 14 - b, 22, 'rgba(255,220,70,0.38)'); sparkle(it.x + 12, it.y - 24 - b, 7, 0.9); }
+    circ(it.x, it.y - 14 - b, it.gold ? 16 : 14, it.gold ? '#ffd836' : '#ff9a1f');
+    ell(it.x - 4, it.y - 18 - b, 4, 3, 'rgba(255,255,255,0.65)');
+    ell(it.x + 3, it.y - 28 - b, 6, 3, it.gold ? '#ffe878' : '#3a8f45');
   } });
   for (const s of G.shots) ents.push({ y: s.y, draw: () => {
     if (!s.hellfire) ell(s.x, s.y, s.r, s.r * 0.35, 'rgba(0,0,0,0.2)');
@@ -3598,6 +3996,18 @@ function drawPlay(t) {
       if (R_) { const g = ctx.createRadialGradient(tr.x, tr.y, 4, tr.x, tr.y, 60 * pu); g.addColorStop(0, 'rgba(255,60,30,0.55)'); g.addColorStop(1, 'rgba(255,60,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 62 * pu, 20 * pu, 0, 0, Math.PI * 2); ctx.fill(); }
       ell(tr.x, tr.y, 46 * pu, 14 * pu, R_ ? 'rgba(150,20,20,0.85)' : 'rgba(10,10,25,0.8)'); ell(tr.x, tr.y + 1, 30 * pu, 9 * pu, R_ ? 'rgba(60,0,0,0.9)' : 'rgba(0,0,0,0.75)');
       ctx.strokeStyle = R_ ? 'rgba(255,120,60,0.7)' : 'rgba(150,170,220,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 50 * pu, 15 * pu, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (mk === 'peacockPool') {
+      ell(tr.x, tr.y, 48 * pu, 15 * pu, 'rgba(120,38,175,0.58)'); ell(tr.x, tr.y, 28 * pu, 9 * pu, 'rgba(255,120,225,0.65)');
+      ctx.strokeStyle = 'rgba(255,215,100,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 50 * pu, 16 * pu, 0, 0, Math.PI * 2); ctx.stroke();
+      circ(tr.x, tr.y, 6 * pu, '#28e0b8');
+    } else if (mk === 'goldpit') {
+      const g = ctx.createRadialGradient(tr.x, tr.y, 4, tr.x, tr.y, 58 * pu); g.addColorStop(0, 'rgba(255,235,90,0.82)'); g.addColorStop(1, 'rgba(210,130,10,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 60 * pu, 20 * pu, 0, 0, Math.PI * 2); ctx.fill();
+      ell(tr.x, tr.y, 46 * pu, 14 * pu, 'rgba(218,155,16,0.88)'); ell(tr.x, tr.y, 26 * pu, 8 * pu, 'rgba(255,244,155,0.9)');
+      ctx.strokeStyle = '#fff5b0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 48 * pu, 15 * pu, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (mk === 'foam') {
+      ell(tr.x, tr.y, 48 * pu, 15 * pu, 'rgba(16,120,175,0.68)'); ell(tr.x, tr.y, 32 * pu, 10 * pu, 'rgba(140,240,255,0.75)');
+      for (let k = -2; k <= 2; k++) circ(tr.x + k * 14, tr.y + Math.sin(gT * 8 + k) * 4, 5 + (k % 2 ? 2 : 0), 'rgba(235,254,255,0.92)');
     } else {
       ell(tr.x, tr.y, 44 * pu, 13 * pu, 'rgba(8,8,18,0.62)'); ell(tr.x, tr.y, 28 * pu, 8 * pu, 'rgba(0,0,0,0.55)');
       ctx.strokeStyle = 'rgba(120,150,200,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 50 * pu, 15 * pu, 0, 0, Math.PI * 2); ctx.stroke();
@@ -3614,16 +4024,39 @@ function drawPlay(t) {
   for (const e of G.enemies) ell(e.x, e.y, (e.w / 2 + 6) * (e.boss ? 1.1 : 1), 9 * Math.max(1, e.scale * 0.8), 'rgba(0,0,0,0.25)');
   ents.sort((a, b) => a.y - b.y).forEach(o => o.draw());
   for (const e of G.enemies) if (e.boss && e.armor && e.state !== 'dead') {
-    ctx.save(); ctx.strokeStyle = 'rgba(190,200,255,0.9)'; ctx.fillStyle = 'rgba(120,130,210,0.28)'; ctx.lineWidth = 4;
+    const sea = e.kind === 'poseidon';
+    ctx.save(); ctx.strokeStyle = sea ? 'rgba(110,248,255,0.95)' : 'rgba(190,200,255,0.9)'; ctx.fillStyle = sea ? 'rgba(20,185,220,0.26)' : 'rgba(120,130,210,0.28)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(e.x, e.y - e.z - 62 * e.scale, e.w * 0.8, 72 * e.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
   }
-  for (const sh of G.eshots) {               // 적의 원거리 공격 (대나무·불·창)
+  for (const sh of G.eshots) {               // 적의 원거리 공격 (대나무·불·창·깃털·금화·대파도)
     ell(sh.x, sh.y, 22, 6, 'rgba(0,0,0,0.2)');
     const d = Math.sign(sh.vx) || 1;
     if (sh.type === 'fire') {
       for (let i = 1; i <= 5; i++) circ(sh.x - d * i * 11, sh.y - sh.z + Math.sin(gT * 30 + i) * 3, 13 - i * 2, 'rgba(255,' + (120 + i * 20) + ',40,' + (0.55 - i * 0.08) + ')');
       const g = ctx.createRadialGradient(sh.x, sh.y - sh.z, 2, sh.x, sh.y - sh.z, 26); g.addColorStop(0, '#fff6c0'); g.addColorStop(0.4, '#ffb030'); g.addColorStop(1, 'rgba(255,70,20,0)');
       circ(sh.x, sh.y - sh.z, 26, g); continue;
+    }
+    if (sh.type === 'feather') {
+      ctx.save(); ctx.translate(sh.x, sh.y - sh.z); ctx.rotate(Math.atan2(sh.vy || 0, sh.vx));
+      ctx.fillStyle = '#20c48a'; ctx.strokeStyle = '#182430'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ell(10, 0, 10, 6.5, '#ffd43b'); ell(11, 0, 5.5, 4, '#2458d0'); circ(12, 0, 2.5, '#111');
+      ctx.restore(); continue;
+    }
+    if (sh.type === 'coin') {
+      ctx.save(); ctx.translate(sh.x, sh.y - sh.z); ctx.rotate(sh.rot);
+      ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#8f4f05'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 17, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff5a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore(); continue;
+    }
+    if (sh.type === 'wave') {
+      ctx.save(); ctx.translate(sh.x, sh.y - sh.z); ctx.scale(d, 1);
+      const wg = ctx.createLinearGradient(-30, -34, 42, 34); wg.addColorStop(0, 'rgba(20,130,195,0.45)'); wg.addColorStop(0.6, '#28c4e8'); wg.addColorStop(1, '#e0ffff');
+      ctx.fillStyle = wg; ctx.strokeStyle = '#0a4870'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-42, 28); ctx.quadraticCurveTo(-10, -48, 36, -26); ctx.quadraticCurveTo(18, -8, 44, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -22); ctx.quadraticCurveTo(16, -34, 34, -22); ctx.stroke();
+      ctx.restore(); continue;
     }
     if (sh.type === 'spear') {
       ctx.save(); ctx.translate(sh.x, sh.y - sh.z); ctx.scale(d, 1);
@@ -3710,13 +4143,24 @@ function drawPlay(t) {
     txt(G.say.text, x, y - 1, 26, '#e8453c', 'center', TITLE_FONT); ctx.restore();
   }
   for (const b of G.bolts) {
+    const colRing = b.pink ? 'rgba(255,100,210,0.95)' : b.sea ? 'rgba(70,240,255,0.95)' : 'rgba(255,230,80,0.95)';
+    const colFill = b.pink ? 'rgba(220,60,190,' : b.sea ? 'rgba(30,200,240,' : 'rgba(255,220,60,';
+    const colCore = b.pink ? '#ff66d8' : b.sea ? '#48f0ff' : '#ffe34d';
     if (b.t > 0) {
-      const q = 1 - b.t; ctx.save(); ctx.strokeStyle = 'rgba(255,230,80,0.95)'; ctx.fillStyle = 'rgba(255,220,60,' + (0.12 + 0.28 * q) + ')'; ctx.lineWidth = 3;
+      const q = 1 - b.t; ctx.save(); ctx.strokeStyle = colRing; ctx.fillStyle = colFill + (0.12 + 0.28 * q) + ')'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(b.x, b.y, 50 * (0.4 + 0.6 * q), 14 * (0.4 + 0.6 * q), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
     } else {
-      ctx.save(); ell(b.x, b.y, 60, 16, 'rgba(255,240,150,0.7)');
-      ctx.beginPath(); ctx.moveTo(b.x + 12, b.y - 460); ctx.lineTo(b.x - 14, b.y - 280); ctx.lineTo(b.x + 12, b.y - 160); ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = '#ffe34d'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+      ctx.save(); ell(b.x, b.y, 60, 16, colFill + '0.7)');
+      if (b.gold) {
+        // 미다스 24K 금괴 낙하!
+        ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#7a4200'; ctx.lineWidth = 3;
+        rr(b.x - 24, b.y - 44, 48, 36, 8); ctx.fill(); ctx.stroke();
+        sparkle(b.x, b.y - 26, 16, 0.95);
+      } else {
+        ctx.beginPath(); ctx.moveTo(b.x + 12, b.y - 460); ctx.lineTo(b.x - 14, b.y - 280); ctx.lineTo(b.x + 12, b.y - 160); ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = colCore; ctx.lineWidth = 4; ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
@@ -3964,13 +4408,16 @@ function drawHUD(t) {
   const full = P.gauge >= 100;
   ctx.fillStyle = full ? (Math.floor(t * 6) % 2 ? '#fff36b' : '#ffb000') : '#ffcc33'; rr(92, 66, 240 * P.gauge / 100, 10, 5); ctx.fill();
   if (full) txt('필살기 준비!', 212, 88, 15, '#ffd43b', 'center', BODY_FONT, '#000', 4);
-  ctx.fillStyle = 'rgba(20,20,30,0.7)'; rr(14, 96, 168, 40, 20); ctx.fill();
-  for (let i = 0; i < 4; i++) {
-    const cx = 36 + i * 38, cy = 116, gi = IMG['god_' + STAGES[i].godImg];
+  const showBonusIcons = G.st >= 5;
+  const iconCount = showBonusIcons ? 6 : 4;
+  ctx.fillStyle = 'rgba(20,20,30,0.7)'; rr(14, 96, 16 + iconCount * 38, 40, 20); ctx.fill();
+  const iconMap = [0, 1, 2, 3, 5, 6]; // STAGES indices for god icons with blessings
+  for (let i = 0; i < iconCount; i++) {
+    const stIdx = iconMap[i], cx = 36 + i * 38, cy = 116, gi = IMG['god_' + STAGES[stIdx].godImg];
     if (has(i) && gi && gi.width) {
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(gi, gi.width * 0.22, gi.height * 0.04, gi.width * 0.56, gi.width * 0.56, cx - 16, cy - 16, 32, 32); ctx.restore();
-      ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.drawImage(gi, gi.width * 0.14, gi.height * 0.04, gi.width * 0.72, gi.width * 0.72, cx - 16, cy - 16, 32, 32); ctx.restore();
+      ctx.strokeStyle = i >= 4 ? '#ff98df' : '#ffd43b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
     } else { circ(cx, cy, 16, '#44444f'); txt('?', cx, cy + 1, 16, '#888', 'center', BODY_FONT); }
   }
 
@@ -3999,7 +4446,7 @@ function drawHUD(t) {
     ctx.fillStyle = 'rgba(20,20,30,0.8)'; rr(W / 2 - 270, H - 44, 540, 32, 10); ctx.fill();
     ctx.font = '17px ' + TITLE_FONT; const nsz = Math.min(17, Math.floor(17 * 228 / ctx.measureText(b.name).width));
     txt(b.name, W / 2 - 260, H - 28, nsz, '#ff8a7a', 'left', TITLE_FONT);
-    if (b.armor) txt('먹구름 장막! 필살기(★)로만 깨뜨릴 수 있다', W / 2, H - 58, 18, '#c9d4ff', 'center', BODY_FONT, '#000', 5);
+    if (b.armor) txt((b.armorLabel || '먹구름 장막') + '! 필살기(★)로만 깨뜨릴 수 있다', W / 2, H - 58, 18, b.kind === 'poseidon' ? '#9cf8ff' : '#c9d4ff', 'center', BODY_FONT, '#000', 5);
     else if (b.armorT > 0) txt('장막 해제! ' + Math.ceil(b.armorT) + '초', W / 2, H - 58, 18, '#ffd43b', 'center', BODY_FONT, '#000', 5);
     ctx.fillStyle = '#333'; rr(W / 2 - 20, H - 36, 280, 14, 7); ctx.fill();
     ctx.fillStyle = '#e8453c'; rr(W / 2 - 20, H - 36, 280 * Math.max(0, b.hp) / b.maxHp, 14, 7); ctx.fill();
@@ -4175,11 +4622,27 @@ function drawGod(x, y, col, idx) {
   ctx.restore();
 }
 function stageClear() { bankScore();
-  const n = G.st + 2;
-  if (n > save.unlocked) { save.unlocked = Math.min(5, n); }
-  save.clearedAll = save.clearedAll || G.st === 4;
+  if (G.st < 4) {
+    save.unlocked = Math.max(save.unlocked, Math.min(5, G.st + 2));
+  } else if (G.st === 4) {
+    save.clearedAll = true;
+    save.unlocked = Math.max(save.unlocked, save.supporter ? 6 : 5);
+  } else if (G.st === 5 || G.st === 6) {
+    save.unlocked = Math.max(save.unlocked, Math.min(8, G.st + 2));
+  } else if (G.st === 7) {
+    save.clearedBonus = true;
+    save.unlocked = 8;
+    if (!save.bonusRewarded) {
+      save.bonusRewarded = true;
+      save.tangerines = (save.tangerines || 0) + 1000;
+      G.bonusClearGold = 1000;
+    }
+  }
   writeSave();
-  if (G.st >= 3) { endingMode = G.st === 3 ? 'twist' : 'final'; setScene('ending'); } else setScene('clear');
+  if (G.st === 3) { endingMode = 'twist'; setScene('ending'); }
+  else if (G.st === 4) { endingMode = 'final'; setScene('ending'); }
+  else if (G.st === 7) { endingMode = 'trueFinal'; setScene('ending'); }
+  else setScene('clear');
 }
 
 // ================== 메뉴 화면들 ==================
@@ -4281,7 +4744,7 @@ function drawSelect(t) {
 // 스테이지 클리어·게임오버 등에서 지도로 돌아올 때는 띄우지 않는다.
 function gotoMap(showStory = false) {
   setScene('map');
-  mapSel = Math.min(save.unlocked, 5) - 1;
+  mapSel = maxOpenStage() - 1;
   storyOpen = !!showStory; loadTaleStage(mapSel);
 }
 function islandPath() {
@@ -4306,60 +4769,166 @@ function drawMap(t) {
   ctx.save(); ctx.translate(300, 270); ctx.scale(0.55, 0.55); ctx.translate(-300, -270); islandPath(); ctx.fillStyle = '#5ea95a'; ctx.fill(); ctx.restore();
   hallasan(300, 262, 250, 85, '#4c8a52', '#ffffff');
   ell(300, 182, 18, 5, '#5ab8c4');
-  txt('제주도', 110, 400, 22, 'rgba(30,60,30,0.6)', 'center', TITLE_FONT);
+  // 최남단 마라도 섬 + 작은 흰 등대
+  const [mx, my] = STAGES[7].pos;
+  ell(mx, my, 46 + Math.sin(t * 2.4) * 3, 25 + Math.sin(t * 2.4) * 1.5, 'rgba(255,255,255,0.24)');
+  ell(mx, my + 6, 38, 19, 'rgba(0,0,0,0.28)');
+  ell(mx, my, 38, 19, '#57535e');
+  ell(mx, my - 1, 31, 14, '#7ac46d');
+  // 마라도 등대
+  ctx.fillStyle = '#fff'; rr(mx - 27, my - 21, 7, 16, 2); ctx.fill();
+  ctx.fillStyle = '#e8453c'; rr(mx - 28, my - 24, 9, 4, 2); ctx.fill();
+  const beamA = 0.25 + 0.25 * Math.sin(t * 4);
+  ctx.fillStyle = 'rgba(255,244,160,' + beamA + ')';
+  ctx.beginPath(); ctx.moveTo(mx - 24, my - 21); ctx.lineTo(mx - 58, my - 34); ctx.lineTo(mx - 54, my - 12); ctx.closePath(); ctx.fill();
+
+  txt('제주도', 300, 386, 20, 'rgba(30,60,30,0.5)', 'center', TITLE_FONT);
   txt('N', 40, 40, 20, '#fff', 'center', TITLE_FONT); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(40, 52); ctx.lineTo(34, 70); ctx.lineTo(46, 70); ctx.fill();
-  // 경로
+
+  // 서부 보너스 상태 배지 (클릭하면 6판 미리보기로 이동)
+  const bUnlocked = bonusUnlocked();
+  const bPillText = bUnlocked
+    ? '👑 후원자 서쪽 보너스 6~8판 개방!'
+    : (save.clearedAll
+      ? '👑 보너스 6~8판 (후원 해금!)'
+      : (save.supporter ? '👑 VIP 보유 · 5판 후 6~8판 개방' : '✨ 서쪽 보너스 6~8판 (5판 후)'));
+  ctx.save();
+  ctx.fillStyle = bUnlocked ? 'rgba(66,28,118,0.92)' : 'rgba(28,22,48,0.82)';
+  rr(72, 16, 258, 32, 16); ctx.fill();
+  ctx.strokeStyle = bUnlocked ? '#ffd43b' : 'rgba(255,212,59,0.72)'; ctx.lineWidth = 2; ctx.stroke();
+  txt(bPillText, 201, 33, 13.5, '#ffe885', 'center', TITLE_FONT);
+  ctx.restore();
+  uiButtons.push({ x: 72, y: 16, w: 258, h: 32, fn: () => { mapSel = 5; loadTaleStage(5); } });
+
+  // 경로 (1~5판 본편)
   for (let i = 0; i < 4; i++) {
-    const a = STAGES[i].pos, b = STAGES[i + 1].pos;
-    ctx.setLineDash(i + 1 < save.unlocked ? [] : [8, 8]);
-    ctx.strokeStyle = i + 1 < save.unlocked ? '#e8453c' : 'rgba(80,80,80,0.7)'; ctx.lineWidth = 5;
+    const a = STAGES[i].pos, b = STAGES[i + 1].pos, openEdge = isStageOpen(i + 1);
+    ctx.setLineDash(openEdge ? [] : [8, 8]);
+    ctx.strokeStyle = openEdge ? '#e8453c' : 'rgba(80,80,80,0.7)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  // 경로 (5→6→7→8 서쪽 보너스 에피소드)
+  for (let i = 4; i < 7; i++) {
+    const a = STAGES[i].pos, b = STAGES[i + 1].pos, openEdge = isStageOpen(i + 1);
+    ctx.setLineDash(openEdge ? [] : [7, 7]);
+    ctx.strokeStyle = openEdge ? '#ffd43b' : (bUnlocked ? 'rgba(255,212,59,0.58)' : 'rgba(255,222,140,0.48)');
+    ctx.lineWidth = openEdge ? 5.5 : 4;
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  // 미해금 시 서쪽 해역에 은은한 황금 안개 반짝임
+  if (!bUnlocked) {
+    for (let i = 0; i < 3; i++) {
+      const [bx, by] = STAGES[5 + i].pos;
+      const mg = ctx.createRadialGradient(bx, by, 8, bx, by, 54);
+      mg.addColorStop(0, 'rgba(255,224,130,0.28)'); mg.addColorStop(1, 'rgba(255,224,130,0)');
+      circ(bx, by, 54, mg);
+    }
+  }
+
+  const bonusShort = ['애월·협재', '산방산', '마라도'];
   STAGES.forEach((s, i) => {
-    const [x, y] = s.pos, open = i < save.unlocked, sel = mapSel === i, cleared = i < save.unlocked - 1 || (i === 4 && save.clearedAll);
-    if (sel) { ctx.strokeStyle = '#e8453c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, 34 + Math.sin(t * 5) * 3, 0, Math.PI * 2); ctx.stroke(); }
+    const [x, y] = s.pos, open = isStageOpen(i), sel = mapSel === i, cleared = isStageCleared(i), isBonus = !!s.bonus;
+    if (sel) {
+      ctx.strokeStyle = isBonus ? '#ffd43b' : '#e8453c'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(x, y, 34 + Math.sin(t * 5) * 3, 0, Math.PI * 2); ctx.stroke();
+    }
     circ(x + 2, y + 4, 26, 'rgba(0,0,0,0.35)');
-    circ(x, y, 26, open ? (cleared ? '#ffd43b' : '#fff') : '#9a9a9a');
-    ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.stroke();
-    txt(open ? String(i + 1) : '?', x, y + 1, 26, open ? '#222' : '#555', 'center', TITLE_FONT);
-    if (!open) { ctx.fillStyle = '#555'; rr(x + 10, y + 8, 16, 13, 3); ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + 18, y + 8, 5, Math.PI, 0); ctx.stroke(); }
+    circ(x, y, 26, open ? (cleared ? '#ffd43b' : (isBonus ? '#fff3cc' : '#fff')) : (isBonus ? '#492b70' : '#9a9a9a'));
+    ctx.strokeStyle = isBonus ? '#ffd43b' : '#222'; ctx.lineWidth = isBonus ? 3.5 : 3;
+    ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.stroke();
+    txt(open || isBonus ? String(i + 1) : '?', x, y + 1, 26, open ? '#222' : (isBonus ? '#ffe896' : '#555'), 'center', TITLE_FONT);
+    if (isBonus) txt('👑', x - 20, y - 22, 16, '#ffd43b', 'center', TITLE_FONT, '#222', 3);
+    if (!open) {
+      ctx.fillStyle = isBonus ? '#ffd43b' : '#555'; rr(x + 10, y + 8, 16, 13, 3); ctx.fill();
+      ctx.strokeStyle = isBonus ? '#ffd43b' : '#555'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + 18, y + 8, 5, Math.PI, 0); ctx.stroke();
+    }
     if (cleared) txt('★', x + 22, y - 22, 20, '#e8453c', 'center', TITLE_FONT, '#fff', 4);
-    const label = (i + 1) + '. ' + (open ? s.name : '???');
-    ctx.font = '16px ' + TITLE_FONT; const lw = ctx.measureText(label).width + 18;
-    const lx = x + (i === 4 ? -52 : 0);   // 5판 라벨은 4판 노드를 가리지 않게 왼쪽으로
-    ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(lx - lw / 2, y + 30, lw, 24, 12); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke();
-    txt(label, lx, y + 43, 16, '#222', 'center', TITLE_FONT);
-    if (open) uiButtons.push({ x: x - 36, y: y - 36, w: 72, h: 92, fn: () => { mapSel = i; loadTaleStage(i); } });
+    const label = open ? (i + 1) + '. ' + s.name : (isBonus ? (i + 1) + '. ' + bonusShort[i - 5] + ' 🔒' : (i + 1) + '. ???');
+    const lfs = (isBonus && open) ? 14 : 15;
+    ctx.font = lfs + 'px ' + TITLE_FONT; const lw = ctx.measureText(label).width + 16;
+    let lx = x + (i === 4 ? -36 : i === 5 ? -16 : 0);
+    lx = Math.max(lw / 2 + 8, Math.min(612 - lw / 2, lx));
+    ctx.fillStyle = isBonus ? (open ? 'rgba(255,248,224,0.96)' : 'rgba(42,24,72,0.92)') : 'rgba(255,255,255,0.95)';
+    rr(lx - lw / 2, y + 30, lw, 24, 12); ctx.fill();
+    ctx.strokeStyle = isBonus ? '#d99a1e' : '#222'; ctx.lineWidth = 2; ctx.stroke();
+    txt(label, lx, y + 43, lfs, isBonus && !open ? '#ffe896' : '#222', 'center', TITLE_FONT);
+    if (open || isBonus) uiButtons.push({ x: x - 36, y: y - 36, w: 72, h: 92, fn: () => { mapSel = i; loadTaleStage(i); } });
   });
-  // 현재 위치 캐릭터
-  const cp = STAGES[mapSel].pos;
+  // 현재 위치 캐릭터 (잠긴 보너스 핀을 눌러 미리볼 땐 열려있는 마지막 판에 서 있음)
+  const otterIdx = isStageOpen(mapSel) ? mapSel : maxOpenStage() - 1;
+  const cp = STAGES[otterIdx].pos;
   drawOtter(charKey, cp[0], cp[1] - 24, 46, { dir: 1, pose: 'walk', walk: t * 9, t });
 
   // 오른쪽 패널
   ctx.fillStyle = '#1f1f26'; ctx.fillRect(620, 0, W - 620, H);
-  const c = CHARS[charKey], S = STAGES[mapSel];
+  const c = CHARS[charKey], S = STAGES[mapSel], selOpen = isStageOpen(mapSel), totalGods = bUnlocked ? 8 : 5;
   ctx.fillStyle = c.color; rr(640, 16, 64, 64, 10); ctx.fill();
   ctx.save(); rr(640, 16, 64, 64, 10); ctx.clip(); drawOtter(charKey, 666, 166, 150, { dir: 1, pose: 'idle', t }); ctx.restore();
   txt(c.name + ' · ' + c.cls, 718, 36, 22, '#fff', 'left', TITLE_FONT);
-  txt('구한 신 ' + Math.min(save.unlocked - 1 + (save.clearedAll ? 1 : 0), 5) + ' / 5  ·  🍊 ' + (save.tangerines || 0), 718, 64, 15, '#ffd43b');
-  ctx.fillStyle = '#fffdf3'; rr(636, 92, 308, 250, 12); ctx.fill();
-  txt((mapSel + 1) + '판 · ' + S.name, 652, 116, 25, '#222', 'left', TITLE_FONT);
-  wrap(S.intro, 280, 15).slice(0, 4).forEach((l, i) => txt(l, 652, 146 + i * 20, 15, '#333'));
-  txt('보스', 652, 234, 15, '#888'); txt(S.boss.name, 700, 234, 17, '#e8453c', 'left', TITLE_FONT);
-  txt('구할 신', 652, 258, 15, '#888'); txt(S.god, 712, 258, 17, '#1d6fb8', 'left', TITLE_FONT);
-  txt(S.godDesc, 712, 277, 14, '#556');
-  txt('등장 적', 652, 302, 15, '#888');
-  const foeLines = wrap([...new Set(S.waves.flat())].map(k => KINDS[k].name).concat(S.trapKind ? [KINDS[S.trapKind].name + '(함정)'] : []).join(', '), 224, 14);
-  foeLines.slice(0, 2).forEach((l, i) => txt(l + (i === 1 && foeLines.length > 2 ? '…' : ''), 712, 302 + i * 17, 14, '#444'));
-  button(636, 350, 184, 62, '출격!', () => startTale(mapSel), { size: 32 });
-  button(828, 350, 116, 62, '🍊 옷가게', () => openShop('map'), { bg: '#ff96c5', fg: '#222', size: 20 });
-  if (hasAffordableItem()) { const by = 342 + Math.sin(t * 7) * 3; ctx.fillStyle = '#e8453c'; rr(902, by, 48, 22, 11); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); txt('NEW!', 926, by + 11, 12, '#fff', 'center', TITLE_FONT); }
+  txt('구한 신 ' + Math.min(rescuedGodCount(), totalGods) + ' / ' + totalGods + '  ·  🍊 ' + (save.tangerines || 0), 718, 64, 15, '#ffd43b');
+
+  ctx.fillStyle = S.bonus ? '#fffaf0' : '#fffdf3'; rr(636, 92, 308, 250, 12); ctx.fill();
+  if (S.bonus) {
+    ctx.strokeStyle = '#d99a1e'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#5b2ba8'; rr(854, 98, 82, 22, 11); ctx.fill();
+    txt('👑 보너스', 895, 110, 12, '#ffe885', 'center', TITLE_FONT);
+  }
+  const stTitle = (mapSel + 1) + '판 · ' + S.name;
+  ctx.font = '23px ' + TITLE_FONT;
+  const stTitleFs = ctx.measureText(stTitle).width > (S.bonus ? 200 : 278) ? 18 : 23;
+  txt(stTitle, 652, 116, stTitleFs, '#222', 'left', TITLE_FONT);
+
+  if (selOpen) {
+    wrap(S.intro, 280, 14.5).slice(0, 4).forEach((l, i) => txt(l, 652, 145 + i * 19, 14.5, '#333'));
+    txt('보스', 652, 232, 14.5, '#888');
+    ctx.font = '16px ' + TITLE_FONT;
+    const bossFs = ctx.measureText(S.boss.name).width > 236 ? 13 : 16;
+    txt(S.boss.name, 696, 232, bossFs, '#e8453c', 'left', TITLE_FONT);
+    txt('구할 신', 652, 256, 14.5, '#888'); txt(S.god, 710, 256, 16.5, '#1d6fb8', 'left', TITLE_FONT);
+    txt(S.godDesc, 710, 275, 13.5, '#556');
+    txt('등장 적', 652, 300, 14.5, '#888');
+    const foeLines = wrap([...new Set(S.waves.flat())].map(k => KINDS[k].name).concat(S.trapKind ? [KINDS[S.trapKind].name + '(함정)'] : []).join(', '), 224, 13.5);
+    foeLines.slice(0, 2).forEach((l, i) => txt(l + (i === 1 && foeLines.length > 2 ? '…' : ''), 710, 300 + i * 17, 13.5, '#444'));
+    button(636, 350, 184, 62, '출격!', () => startTale(mapSel), { size: 32 });
+    button(828, 350, 116, 62, '🍊 옷가게', () => openShop('map'), { bg: '#ff96c5', fg: '#222', size: 20 });
+    if (hasAffordableItem()) { const by = 342 + Math.sin(t * 7) * 3; ctx.fillStyle = '#e8453c'; rr(902, by, 48, 22, 11); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); txt('NEW!', 926, by + 11, 12, '#fff', 'center', TITLE_FONT); }
+    keyConfirm = () => startTale(mapSel);
+  } else {
+    // 잠긴 보너스 6~8판 미리보기 카드
+    ctx.fillStyle = save.clearedAll && !save.supporter ? '#fff0d6' : '#f3ebff';
+    rr(648, 136, 284, 96, 10); ctx.fill();
+    ctx.strokeStyle = save.clearedAll && !save.supporter ? '#ff8a1f' : '#7a3fe0'; ctx.lineWidth = 2; ctx.stroke();
+    const lockMsg = save.clearedAll && !save.supporter
+      ? '5판 클리어 완료! 🍊 리틀리 후원 감사 코드를 입력하면 서쪽 보너스 6~8판(헤라·미다스·마라도 포세이돈) + 전설 풀세트가 즉시 열려요!'
+      : (save.supporter && !save.clearedAll
+        ? '👑 후원자 VIP 확인 완료! 먼저 5판(백록담 아래 지옥)을 클리어하면 서쪽 보너스 6~8판이 짜잔하고 열려요!'
+        : '🔒 숨겨진 서쪽 보너스 에피소드! 5판을 클리어한 뒤 리틀리 후원 감사 코드를 입력하면 6~8판에 도전할 수 있어요!');
+    wrap(lockMsg, 264, 13.5).slice(0, 4).forEach((l, i) => txt(l, 658, 154 + i * 19, 13.5, '#2b1648'));
+    txt('보스', 652, 254, 14.5, '#888');
+    ctx.font = '15px ' + TITLE_FONT;
+    const bossFs = ctx.measureText(S.boss.name).width > 236 ? 12.5 : 15;
+    txt(S.boss.name, 696, 254, bossFs, '#e8453c', 'left', TITLE_FONT);
+    txt('구할 신', 652, 279, 14.5, '#888'); txt(S.god, 710, 279, 16, '#1d6fb8', 'left', TITLE_FONT);
+    txt(S.godDesc, 710, 298, 13.5, '#556');
+    txt('해금 조건', 652, 322, 13.5, '#888');
+    txt(save.clearedAll ? '✅ 5판 클리어  ·  🔒 후원 코드' : (save.supporter ? '🔒 5판 클리어  ·  ✅ 후원 VIP' : '🔒 5판 클리어 + 🍊 후원 코드'), 716, 322, 13, '#6b2fa8', 'left', TITLE_FONT);
+    if (save.supporter && !save.clearedAll) {
+      const target = maxOpenStage();
+      button(636, 350, 184, 62, target + '판으로 이동 ▶', () => { mapSel = target - 1; loadTaleStage(mapSel); }, { size: 22 });
+      button(828, 350, 116, 62, '🍊 옷가게', () => openShop('map'), { bg: '#ff96c5', fg: '#222', size: 20 });
+      keyConfirm = () => { mapSel = target - 1; loadTaleStage(mapSel); };
+    } else {
+      button(636, 350, 150, 62, '🍊 후원하기', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 21 });
+      button(794, 350, 150, 62, '🎁 코드 입력', openCodeModal, { bg: '#7a3fe0', fg: '#fff', size: 21 });
+      keyConfirm = openCodeModal;
+    }
+  }
   button(636, 420, 148, 44, '이야기 보기', () => { storyOpen = true; }, { bg: '#fff', size: 18 });
   button(796, 420, 148, 44, '캐릭터 바꾸기', () => setScene('select'), { bg: '#fff', size: 18 });
   button(636, 476, 148, 44, '처음으로', () => setScene('title'), { bg: '#ddd', size: 18 });
   button(796, 476, 148, 44, soundOn ? '소리 끄기' : '소리 켜기', toggleSound, { bg: '#ddd', size: 18 });
-  keyConfirm = () => startTale(mapSel);
   if (storyOpen) drawStory(t);
 }
 function drawStory(t) {
@@ -4396,9 +4965,10 @@ function drawClear(t) {
   txt('획득 귤 +' + (G.earned || G.score) + ' 🍊   ·   총 보유 ' + (save.tangerines || 0) + ' 🍊', W / 2, 418, 25, '#fff', 'center', TITLE_FONT, '#222', 6);
   button(W / 2 - 332, 448, 226, 60, '🍊 옷 사러 가기!', () => openShop('clear'), { bg: '#ff96c5', fg: '#222', size: 24 });
   if (hasAffordableItem()) { const by = 436 + Math.sin(t * 7) * 4; ctx.fillStyle = '#e8453c'; rr(W / 2 - 142, by, 56, 24, 12); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); txt('NEW!', W / 2 - 114, by + 12, 13, '#fff', 'center', TITLE_FONT); }
-  button(W / 2 - 92, 448, 206, 60, '다음 판으로 ▶', () => { gotoMap(); mapSel = Math.min(G.st + 1, 4); }, { size: 24 });
+  const goNext = () => { gotoMap(); mapSel = Math.min(G.st + 1, maxOpenStage() - 1); loadTaleStage(mapSel); };
+  button(W / 2 - 92, 448, 206, 60, '다음 판으로 ▶', goNext, { size: 24 });
   button(W / 2 + 128, 448, 198, 60, '지도 보기', () => gotoMap(), { bg: '#fff', size: 24 });
-  keyConfirm = () => { gotoMap(); mapSel = Math.min(G.st + 1, 4); };
+  keyConfirm = goNext;
 }
 function drawOver(t) {
   drawBG(G.S.bg, G.cam, t);
@@ -4412,7 +4982,73 @@ function drawOver(t) {
   button(W / 2 + 124, 434, 200, 58, '지도로', () => gotoMap(), { bg: '#fff', size: 24 });
   keyConfirm = () => newGame(G.st);
 }
+function drawTrueEnding(t) {
+  const r = easeOut(Math.min(1, sceneT / 2.8));
+  // 최남단 마라도 황금 노을 하늘 & 바다
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#271a52'); g.addColorStop(0.32, '#9e3e6e'); g.addColorStop(0.62, '#ff9c5c'); g.addColorStop(0.70, '#ffe08a');
+  g.addColorStop(0.71, '#1e5b88'); g.addColorStop(1, '#0d2e4c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 노을 태양 & 바다 반사광
+  const sunY = 345 - r * 35;
+  const sg = ctx.createRadialGradient(W / 2, sunY, 18, W / 2, sunY, 240);
+  sg.addColorStop(0, 'rgba(255,248,200,0.95)'); sg.addColorStop(0.4, 'rgba(255,180,90,0.45)'); sg.addColorStop(1, 'rgba(255,140,70,0)');
+  circ(W / 2, sunY, 240, sg); circ(W / 2, sunY, 54, '#fff4c2');
+  for (let i = 0; i < 18; i++) sparkle(hash(i + 12) * W, 30 + hash(i + 22) * 210, 3 + hash(i) * 4, Math.max(0, 0.3 + 0.65 * Math.sin(t * 2.5 + i)));
+  // 잔잔한 노을 바다 물결
+  for (let i = 0; i < 14; i++) {
+    const wy = 386 + i * 11, ww = 160 + (14 - i) * 18 + Math.sin(t * 2 + i) * 14;
+    ctx.fillStyle = 'rgba(255,220,130,' + (0.28 - i * 0.015) + ')';
+    rr(W / 2 - ww / 2, wy, ww, 4, 2); ctx.fill();
+  }
+  // 마라도 초원 언덕 + 하얀 등대
+  ell(W / 2, 476, 620, 92, '#3a6f46');
+  ell(W / 2, 492, 540, 74, '#56995a');
+  ctx.fillStyle = '#fff'; rr(896, 336, 20, 72, 4); ctx.fill();
+  ctx.fillStyle = '#e8453c'; rr(892, 326, 28, 12, 4); ctx.fill();
+  const lgb = ctx.createLinearGradient(896, 332, 700, 270);
+  lgb.addColorStop(0, 'rgba(255,248,180,0.38)'); lgb.addColorStop(1, 'rgba(255,248,180,0)');
+  ctx.fillStyle = lgb; ctx.beginPath(); ctx.moveTo(896, 334); ctx.lineTo(690, 260); ctx.lineTo(710, 350); ctx.closePath(); ctx.fill();
+
+  // 중앙 설문대할망 (거대한 후광, 얼굴이 환히 보이도록 중앙 상단 배치)
+  const hx = W / 2, hy = 258 - r * 52;
+  const hgl = ctx.createRadialGradient(hx, hy + 20, 24, hx, hy + 20, 210);
+  hgl.addColorStop(0, 'rgba(255,242,190,0.75)'); hgl.addColorStop(1, 'rgba(255,242,190,0)');
+  circ(hx, hy + 20, 210, hgl);
+  { const gi = IMG['god_4']; if (gi && gi.width) { const gh = 295, gw = gi.width * gh / gi.height; ctx.drawImage(gi, hx - gw / 2 + Math.sin(t * 1.6) * 3, hy - 102, gw, gh); } }
+  // 나머지 7신 전원 집합! (설문대할망 양옆 반원 + 하단 중앙 대별왕&소별왕)
+  const cast = [
+    [0, 82, 238, 134], [1, 184, 198, 138], [5, 294, 182, 132],
+    [6, 666, 182, 132], [2, 774, 198, 138], [3, 872, 238, 134],
+    [7, W / 2, 244, 128]
+  ];
+  cast.forEach(([id, gx, gy, gh], k) => {
+    const gi = IMG['god_' + id]; if (!gi || !gi.width) return;
+    const gw = gi.width * gh / gi.height;
+    const dy = (1 - r) * 70 + Math.sin(t * 2.2 + k * 0.9) * 5;
+    ctx.drawImage(gi, gx - gw / 2, gy + dy, gw, gh);
+  });
+  // 수달 & 해달 전경 환호 + 황금 꽃가루
+  const oy = 486 + (1 - r) * 90;
+  drawOtter('sudal', W / 2 - 78, oy, 130, { dir: 1, pose: 'win', t });
+  drawOtter('haedal', W / 2 + 88, oy + 4, 124, { dir: -1, pose: 'win', t: t + 0.35 });
+  for (let i = 0; i < 14; i++) sparkle(W / 2 - 220 + i * 34, oy - 35 + Math.sin(t * 3.5 + i) * 28, 3.5 + (i % 3) * 2, 0.55 + 0.45 * Math.sin(t * 4.5 + i));
+
+  txt('제주 일만팔천 신의 진정한 평화!', W / 2, 44, 42, '#ffe885', 'center', TITLE_FONT, '#241242', 9);
+  ctx.fillStyle = 'rgba(28,16,52,0.72)'; rr(W / 2 - 295, 72, 590, 34, 17); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,212,59,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+  const sub = '여덟 신과 함께한 마라도 대장정 완수!' + (G && G.bonusClearGold ? '  ·  클리어 보너스 +1,000 🍊!' : '  ·  👑 VIP TRUE ENDING');
+  txt(sub, W / 2, 89, 18, '#fff4cc', 'center', BODY_FONT);
+
+  if (sceneT > 4.6) {
+    drawTrueCredits(sceneT - 4.6);
+    button(18, 14, 132, 46, '👗 옷가게', () => openShop('map'), { bg: '#ffe3f0', size: 19 });
+  }
+  button(W - 180, 14, 160, 46, '처음으로', () => setScene('title'), { size: 20 });
+  keyConfirm = () => { if (sceneT > 4.6) gotoMap(); };
+}
 function drawEnding(t) {
+  if (endingMode === 'trueFinal') { drawTrueEnding(t); return; }
   const r = easeOut(Math.min(1, sceneT / 3.2)), hnd = easeOut(Math.min(1, Math.max(0, sceneT - 3) / 1.6));
   let g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#ffcf8a'); g.addColorStop(0.55, '#bfe8ff'); g.addColorStop(1, '#7fd0e6');
@@ -4465,7 +5101,10 @@ function drawEnding(t) {
       button(18, 14, 132, 46, '👗 옷가게', () => openShop('map'), { bg: '#ffe3f0', size: 19 });
     }
     button(W - 180, 14, 160, 46, '처음으로', () => setScene('title'), { size: 20 });
-    keyConfirm = () => { if (sceneT > 3.5) setScene('title'); };
+    keyConfirm = () => {
+      if (sceneT > 10 && save.supporter) { gotoMap(); mapSel = 5; loadTaleStage(5); }
+      else if (sceneT > 3.5) setScene('title');
+    };
   } else if (sceneT > 6.2) {
     ctx.fillStyle = 'rgba(10,10,30,0.6)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fffdf3'; rr(W / 2 - 330, 120, 660, 270, 20); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 5; ctx.stroke();
@@ -4473,44 +5112,84 @@ function drawEnding(t) {
     txt('아직 구하지 못한 마지막 신이 있어!', W / 2, 242, 28, '#222', 'center', TITLE_FONT);
     txt('백록담 분화구 밑, 지옥에 갇힌 사신을 구하러 가자!', W / 2, 286, 22, '#444', 'center');
     uiButtons = [];
-    const go = () => { gotoMap(); mapSel = 4; };
+    const go = () => { gotoMap(); mapSel = 4; loadTaleStage(4); };
     button(W / 2 - 130, 316, 260, 56, '백록담 아래로!', go, { size: 26 });
     keyConfirm = go;
   } else { keyConfirm = null; }
 }
 const CREDITS = [
-  ['[도와주신 분들]', 26, '#ffd43b', TITLE_FONT, 44],
-  ['수달 지아 (제주 초등학교 3학년)', 22, '#fff', BODY_FONT, 34],
-  ['해달 지연 (제주 초등학교 1학년)', 22, '#fff', BODY_FONT, 34],
-  ['클로드 Opus 5.5 (무서운 AI녀석들)', 22, '#fff', BODY_FONT, 50],
-  ['위의 게임은 \u2018제주의 많은 신화 속에 숨겨진 신들\u2019의 이야기를 재미있게 풀어보고자 만들어졌습니다. 공동의 이야기가 공공의 삶을 이끌 것이라 믿으며.', 19, '#e8f1ff', BODY_FONT, 28, true],
-  ['2026.11.15', 19, '#e8f1ff', BODY_FONT, 44],
-  ['THE END', 36, '#ffd43b', TITLE_FONT, 0]
+  ['[도와주신 분들]', 26, '#ffd43b', TITLE_FONT, 40],
+  ['수달 지아 (제주 초등학교 3학년)', 21, '#fff', BODY_FONT, 32],
+  ['해달 지연 (제주 초등학교 1학년)', 21, '#fff', BODY_FONT, 32],
+  ['클로드 Opus 5.5 (무서운 AI녀석들)', 21, '#fff', BODY_FONT, 44],
+  ['위의 게임은 \u2018제주의 많은 신화 속에 숨겨진 신들\u2019의 이야기를 재미있게 풀어보고자 만들어졌습니다. 공동의 이야기가 공공의 삶을 이끌 것이라 믿으며.', 18, '#e8f1ff', BODY_FONT, 26, true],
+  ['2026.11.15', 18, '#e8f1ff', BODY_FONT, 38],
+  ['THE END', 34, '#ffd43b', TITLE_FONT, 0]
 ];
+const TRUE_CREDITS = [
+  ['👑 후원자 VIP 특별 감사 엔딩 👑', 27, '#ffe885', TITLE_FONT, 42],
+  ['수달 & 해달과 함께 제주 동쪽 끝 함덕에서', 20, '#fff', BODY_FONT, 30],
+  ['최남단 마라도까지 여덟 신을 모두 구해 주셔서 감사합니다!', 20, '#fff', BODY_FONT, 44],
+  ['[여덟 제주 신의 축복]', 22, '#ffd43b', TITLE_FONT, 32],
+  ['영등할망 · 자청비 · 삼승할망 · 설문대할망 · 강림차사', 18, '#e8f1ff', BODY_FONT, 28],
+  ['오늘이 · 가믄장아기 · 대별왕 & 소별왕', 18, '#ffe89c', BODY_FONT, 40],
+  ['소중한 후원으로 수달·해달의 제주 이야기가 계속 이어집니다 🍊', 19, '#ffdca0', BODY_FONT, 42],
+  ['TRUE END', 38, '#ffd43b', TITLE_FONT, 0]
+];
+function drawTrueCredits(ct) {
+  ctx.fillStyle = 'rgba(14,10,36,' + (0.72 * Math.min(1, ct / 1.2)) + ')'; ctx.fillRect(0, 0, W, H);
+  let total = 0; TRUE_CREDITS.forEach(r => total += r[4]);
+  const stopY = Math.max(82, (H - total) / 2 - 18), startY = H + 20, q = Math.min(1, ct / 6.5);
+  let y = startY + (stopY - startY) * (1 - Math.pow(1 - q, 2));
+  TRUE_CREDITS.forEach(r => { if (y > -40 && y < H + 40) txt(r[0], W / 2, y, r[1], r[2], 'center', r[3], 'rgba(0,0,0,0.6)', 4); y += r[4]; });
+  if (ct > 4.8) {
+    const a = Math.min(1, (ct - 4.8) / 0.8);
+    ctx.save(); ctx.globalAlpha = a;
+    button(W / 2 - 230, 456, 218, 52, '🗺️ 제주 지도로', () => gotoMap(), { bg: '#ffd43b', fg: '#1d1204', size: 22 });
+    button(W / 2 + 12, 456, 218, 52, '🍊 옷가게 가기', () => openShop('map'), { bg: '#ff96c5', fg: '#222', size: 22 });
+    ctx.restore();
+  }
+}
 function drawCredits(ct) {
-  ctx.fillStyle = 'rgba(10,20,45,' + (0.66 * Math.min(1, ct / 1.2)) + ')'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10,20,45,' + (0.68 * Math.min(1, ct / 1.2)) + ')'; ctx.fillRect(0, 0, W, H);
   const rows = [];
   CREDITS.forEach(c => { if (c[5]) { const ls = tlWrap(c[0], 720, c[1]); ls.forEach((l, i) => rows.push([l, c[1], c[2], c[3], i === ls.length - 1 ? c[4] + 6 : c[4]])); } else rows.push(c); });
   let total = 0; rows.forEach(r => total += r[4]);
-  const stopY = Math.max(96, (H - total) / 2 - 26), startY = H + 20, q = Math.min(1, ct / 7);
+  const stopY = Math.max(66, (380 - total) / 2), startY = H + 20, q = Math.min(1, ct / 6.5);
   let y = startY + (stopY - startY) * (1 - Math.pow(1 - q, 2));
   rows.forEach(r => { if (y > -40 && y < H + 40) txt(r[0], W / 2, y, r[1], r[2], 'center', r[3], 'rgba(0,0,0,0.55)', 4); y += r[4]; });
-  // 엔딩 크레딧 직후: 창작자 응원(리틀리) 버튼
+  // 5판 엔딩 크레딧 직후: 2분기 보너스 에피소드 안내 (후원자 vs 미후원자)
   if (ct > 5.0) {
     const a = Math.min(1, (ct - 5.0) / 0.9);
     const pulse = 1 + Math.sin(ct * 4.5) * 0.015;
-    const bw = 468, bh = 52, bx = W / 2 - bw / 2, by = 432;
-    ctx.save();
-    ctx.globalAlpha = a;
-    const glow = ctx.createRadialGradient(W / 2, by + bh / 2, 16, W / 2, by + bh / 2, 240);
-    glow.addColorStop(0, 'rgba(255,180,55,0.45)');
-    glow.addColorStop(1, 'rgba(255,150,30,0)');
-    ell(W / 2, by + bh / 2, 240, 44, glow);
-    ctx.translate(W / 2, by + bh / 2); ctx.scale(pulse, pulse); ctx.translate(-W / 2, -(by + bh / 2));
-    button(bx, by, bw, bh, '🍊 수달·해달 귤 한 박스 사주기 (창작자 응원)', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 21 });
-    ctx.restore();
-    ctx.save(); ctx.globalAlpha = a * 0.92;
-    txt('리틀리(litt.ly) 응원 감사 코드를 옷가게에 넣으면 황금 제주 신화 전설 풀세트가 열려요! 👑', W / 2, 504, 14, '#ffe89c', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    ctx.save(); ctx.globalAlpha = a;
+    if (save.supporter) {
+      // (1) 이미 후원 코드를 등록한 용사님 → 짜잔! 보너스 6~8판 즉시 개방 안내
+      const bg = ctx.createLinearGradient(110, 386, 850, 526);
+      bg.addColorStop(0, 'rgba(42,18,86,0.94)'); bg.addColorStop(0.5, 'rgba(92,36,142,0.94)'); bg.addColorStop(1, 'rgba(148,78,10,0.94)');
+      ctx.fillStyle = bg; rr(110, 386, 740, 140, 20); ctx.fill();
+      ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3; ctx.stroke();
+      txt('🎉 짜잔! 후원자 전용 보너스 6~8판이 열렸어요! 👑', W / 2, 412, 22, '#ffe885', 'center', TITLE_FONT, 'rgba(0,0,0,0.65)', 4);
+      const bw = 420, bh = 52, bx = W / 2 - bw / 2, by = 434;
+      ctx.save();
+      ctx.translate(W / 2, by + bh / 2); ctx.scale(pulse, pulse); ctx.translate(-W / 2, -(by + bh / 2));
+      button(bx, by, bw, bh, '🌅 서쪽 보너스 6~8판 출격하기! ▶', () => { gotoMap(); mapSel = 5; loadTaleStage(5); }, { bg: '#ffd43b', fg: '#211204', size: 22 });
+      ctx.restore();
+      txt('애월 헤라 · 산방산 미다스 · 세상의 끝 마라도 포세이돈이 기다리고 있어요!', W / 2, 508, 14.5, '#fff3cc', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    } else {
+      // (2) 아직 후원을 안 한 플레이어 → 후원 시 숨겨진 서쪽 보너스 6~8판 + 전설 풀세트 안내
+      const bg = ctx.createLinearGradient(96, 386, 864, 526);
+      bg.addColorStop(0, 'rgba(22,18,48,0.94)'); bg.addColorStop(1, 'rgba(72,28,96,0.94)');
+      ctx.fillStyle = bg; rr(96, 386, 768, 140, 20); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,212,59,0.85)'; ctx.lineWidth = 2.5; ctx.stroke();
+      txt('🌅 여기서 끝이 아니에요! 제주 서쪽 바다에 보너스 6~8판이 숨어 있어요!', W / 2, 411, 20, '#ffe885', 'center', TITLE_FONT, 'rgba(0,0,0,0.65)', 4);
+      ctx.save();
+      ctx.translate(342, 460); ctx.scale(pulse, pulse); ctx.translate(-342, -460);
+      button(124, 434, 436, 52, '🍊 응원하고 보너스 6~8판 + 전설 풀세트 열기', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 19.5 });
+      ctx.restore();
+      button(576, 434, 260, 52, '🎁 감사 코드 입력', openCodeModal, { bg: '#7a3fe0', fg: '#fff', size: 20 });
+      txt('리틀리(litt.ly) 응원 감사 코드를 넣으면 헤라·미다스·마라도 포세이돈 + 황금 전설 4종 + 500 귤 즉시 해금! 👑', W / 2, 508, 13.5, '#ffe89c', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    }
     ctx.restore();
   }
 }
@@ -4614,6 +5293,63 @@ const TALES = [
       { label: '칭호', text: '염라대왕의 명을 받아 영혼을 인도하는 저승의 사신' },
       { label: '원전', text: '제주 굿 서사시 「차사본풀이」 (인간 강림의 저승 원정기)' },
       { label: '핵심 전승', text: '산 채로 저승에 다녀온 용기를 인정받아 이승과 저승을 잇는 길잡이가 됨' }
+    ]
+  },
+  {
+    chapter: '제6장', god: '오늘이', epithet: '시간과 사계절의 여신 · 원천강',
+    palette: ['#2b133d', '#9e3b68', '#ffb8df'], chord: [261.63, 329.63, 392, 493.88],
+    pages: [
+      { art: 't6_1', title: '원천강을 향한 소녀의 여정', cam: 'zoomIn', fx: ['mist', 'petals'], dur: 5.8,
+        lines: ['태어날 때부터 홀로 자란 소녀 오늘이.', '부모를 찾아 시간과 사계절이 머무는 신비의 땅 ‘원천강’으로 길을 떠났다.'] },
+      { art: 't6_2', title: '길 위에서 품은 인연들의 소원', cam: 'panRight', fx: ['lifeLight', 'petals'], dur: 5.8,
+        lines: ['끝없이 책을 읽는 소년, 한 송이만 피는 연꽃나무, 승천을 기다리는 이무기.', '오늘이는 길에서 만난 모든 이들의 막힌 사연을 가슴에 품고 걸었다.'] },
+      { art: 't6_3', title: '사계절의 문을 연 시간의 여신', cam: 'zoomOut', fx: ['blossom', 'goldGrain'], dur: 5.8,
+        lines: ['지혜와 온기로 모두의 소원을 풀어 준 소녀는', '마침내 봄·여름·가을·겨울의 흐름을 다스리는 원천강의 여신이 되었다.'] },
+      { art: 't6_4', title: '애월 노을에 들이닥친 분노의 여왕', cam: 'dramaticPush', fx: ['gale', 'ember'], shake: 1, dur: 6.0,
+        lines: ['그러나 벼락거지 제우스를 찾으러 온 질투의 여왕 헤라가 애월에 강림했다.', '붉은 노을 속에 오늘이의 시간이 멈춰 서고 말았다!'] }
+    ],
+    codex: [
+      { label: '칭호', text: '시간의 흐름과 사계절의 질서를 다스리는 제주 여신' },
+      { label: '원전', text: '제주 신화 서사시 「원천강본풀이」 (오늘이의 원천강 탐험기)' },
+      { label: '핵심 전승', text: '타인의 소원을 먼저 해결해 주는 지혜와 선행으로 시간의 신에 오른 성장 신화' }
+    ]
+  },
+  {
+    chapter: '제7장', god: '가믄장아기', epithet: '운명과 복의 여신 · 삼공',
+    palette: ['#2e2008', '#8f6214', '#ffd43b'], chord: [293.66, 369.99, 440, 587.33],
+    pages: [
+      { art: 't7_1', title: '“나는 내 복으로 산다” — 당당한 출발', cam: 'panRight', fx: ['earthDust', 'mist'], dur: 5.8,
+        lines: ['가난한 부부의 셋째 딸로 태어난 가믄장아기.', '“나는 내 복으로 산다”는 당찬 한마디를 남기고 스스로 운명의 길을 나섰다.'] },
+      { art: 't7_2', title: '산골에서 피어난 황금빛 기적', cam: 'dramaticPush', fx: ['goldGrain', 'lifeLight'], dur: 5.8,
+        lines: ['깊은 산속에서 마를 캐는 착한 총각 마퉁이를 만나 진심을 나누자,', '두 사람이 딛고 선 흙더미 속에서 눈부신 황금빛 복이 솟아올랐다.'] },
+      { art: 't7_3', title: '나눔으로 완성된 진짜 복의 여신', cam: 'zoomOut', fx: ['goldGrain', 'starlight'], dur: 5.8,
+        lines: ['큰 부자가 되어도 교만하지 않고 눈먼 부모와 이웃을 품어 안은 그녀.', '마침내 인간의 운명과 진짜 복을 주관하는 전상신, 가믄장아기가 되었다.'] },
+      { art: 't7_4', title: '산방산에 내린 탐욕의 황금 저주', cam: 'zoomIn', fx: ['ember', 'goldGrain'], shake: 1, dur: 6.0,
+        lines: ['그런데 지금, 탐욕의 미다스 왕이 산방산 들판과 제주 귤까지 차가운 금덩이로 굳혀 버렸다.', '진정한 복의 여신 가믄장아기를 구해 귤밭에 생명을 되찾아 주자!'] }
+    ],
+    codex: [
+      { label: '칭호', text: '스스로 개척한 운명과 진정한 복을 관장하는 여신 (전상신)' },
+      { label: '원전', text: '제주 신화 서사시 「삼공본풀이」 (가믄장아기와 마퉁이 이야기)' },
+      { label: '핵심 전승', text: '주체적으로 삶을 개척하고 나눔으로 부모의 눈을 뜨게 한 제주의 대표적인 복 신화' }
+    ]
+  },
+  {
+    chapter: '제8장', god: '대별왕 & 소별왕', epithet: '해와 달의 창세 형제신 · 천지왕',
+    palette: ['#0a1a33', '#1a527a', '#ffe078'], chord: [220, 277.18, 329.63, 440],
+    pages: [
+      { art: 't8_1', title: '두 개의 해와 달, 혼돈의 태초', cam: 'zoomIn', fx: ['ember', 'ash'], shake: 1, dur: 5.8,
+        lines: ['하늘과 땅이 막 열렸던 아득한 태초의 시대.', '하늘엔 해 둘과 달 둘이 떠 있어 낮엔 타 죽고 밤엔 얼어 죽는 혼돈이 이어졌다.'] },
+      { art: 't8_2', title: '천지왕의 두 아들, 무쇠 활을 들다', cam: 'tiltUp', fx: ['starlight', 'lifeLight'], dur: 5.8,
+        lines: ['하늘의 천지왕과 땅의 총맹부인 사이에서 태어난 쌍둥이 형제,', '형 대별왕과 아우 소별왕이 세상을 바로잡기 위해 천근짜리 무쇠 활을 들었다.'] },
+      { art: 't8_3', title: '해와 달을 쏘아 세운 세상의 질서', cam: 'dramaticPush', fx: ['ember', 'starlight'], shake: 1, dur: 5.8,
+        lines: ['하늘을 가르는 화살이 여분의 해와 달을 꿰뚫자 찬란한 별빛이 밤하늘에 흩어졌다.', '형은 저승을, 아우는 이승을 맡으며 비로소 세상의 질서가 세워졌다.'] },
+      { art: 't8_4', title: '세상의 끝 마라도, 대양 폭군의 도전', cam: 'zoomOut', fx: ['gale', 'seaGlow'], dur: 6.0,
+        lines: ['하지만 대한민국 최남단 마라도 앞바다에서 삼지창을 휘두르는 바다의 폭군 포세이돈이 나타났다!', '창세 형제신을 구하고 제주 일만팔천 신의 진정한 평화를 완성할 최후의 결전!'] }
+    ],
+    codex: [
+      { label: '칭호', text: '혼돈의 세상을 바로잡고 저승과 이승을 나누어 다스린 창세 형제신' },
+      { label: '원전', text: '제주 창세 서사시 「천지왕본풀이」 (대별왕 · 소별왕의 천지 개벽 신화)' },
+      { label: '핵심 전승', text: '두 개의 해와 달을 활로 쏘아 떨어뜨려 자연의 질서와 인간 세상의 기원을 열었음' }
     ]
   }
 ];
@@ -4924,10 +5660,13 @@ function drawTale(t) {
     ctx.fillStyle = botG; ctx.fillRect(0, H - 150, W, 150);
 
     // 상단 장·장면 제목
-    ctx.fillStyle = 'rgba(216,178,99,0.22)'; rr(18, 13, 126, 26, 13); ctx.fill();
+    const hdrLabel = D.chapter + ' · ' + D.god;
+    ctx.font = '14px ' + MYTH_FONT;
+    const hdrW = Math.max(126, Math.ceil(ctx.measureText(hdrLabel).width) + 24);
+    ctx.fillStyle = 'rgba(216,178,99,0.22)'; rr(18, 13, hdrW, 26, 13); ctx.fill();
     ctx.strokeStyle = 'rgba(235,200,120,0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
-    txt(D.chapter + ' · ' + D.god, 81, 26, 14, '#f5d996', 'center', MYTH_FONT);
-    txt(P.title, 156, 26, 16, 'rgba(255,250,240,0.92)', 'left', MYTH_FONT, 'rgba(0,0,0,0.65)', 3);
+    txt(hdrLabel, 18 + hdrW / 2, 26, 14, '#f5d996', 'center', MYTH_FONT);
+    txt(P.title, 18 + hdrW + 14, 26, 16, 'rgba(255,250,240,0.92)', 'left', MYTH_FONT, 'rgba(0,0,0,0.65)', 3);
 
     // 상단 세그먼트 진행 바
     const barX = 18, barY = 46, segGap = 6, totalSeg = np + 1, segW = (W - 36 - segGap * (totalSeg - 1)) / totalSeg;
@@ -5023,7 +5762,7 @@ function drawTaleFacts(t, T, D, S, pt) {
     ctx.drawImage(gi, gx - gw / 2, gy - gh / 2 + 8 + Math.sin(t * 2) * 4, gw, gh);
   }
   txt(D.chapter, gx, 404, 15, '#e8c474', 'center', MYTH_FONT);
-  txt(D.god, gx, 434, 34, '#fff8e8', 'center', MYTH_FONT, 'rgba(0,0,0,0.85)', 5);
+  txt(D.god, gx, 434, D.god.length > 6 ? 26 : 34, '#fff8e8', 'center', MYTH_FONT, 'rgba(0,0,0,0.85)', 5);
   txt(D.epithet, gx, 466, 15, 'rgba(245,220,165,0.88)', 'center', BODY_FONT);
 
   // 우측: 먹빛·금박 신화 기록 패널
@@ -5093,10 +5832,11 @@ requestAnimationFrame(frame);
 // 첫 화면이 시스템 폰트로 한 번 그려지지 않도록, 쓰는 글자가 들어간 견본으로 폰트를 미리 받아 둔다
 const FONT_SAMPLE = '제주 대작전 옷가게 꾸미기 전설 특전 응원 감사 코드 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
   '수달 전사 해달 마법사 1판 다음 판으로 지도 보기 캐릭터 바꾸기 처음으로 소리 끄기 켜기 제주의 신을 구하라! ' +
-  'STAGE CLEAR! GAME OVER THE END 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
+  '보너스 후원 리틀리 애월 협재 산방산 마라도 헤라 미다스 포세이돈 오늘이 가믄장아기 대별왕 소별왕 최남단 ' +
+  'STAGE CLEAR! GAME OVER THE END TRUE 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
 function loadFonts() {
   if (!document.fonts) return Promise.resolve();
-  const jobs = [document.fonts.load('40px "Do Hyeon"', FONT_SAMPLE), document.fonts.load('22px "Jua"', FONT_SAMPLE), document.fonts.load('700 22px "Noto Serif KR"', '제1장 영등할망 제주 신화 기록 바람과 바다의 여신')];
+  const jobs = [document.fonts.load('40px "Do Hyeon"', FONT_SAMPLE), document.fonts.load('22px "Jua"', FONT_SAMPLE), document.fonts.load('700 22px "Noto Serif KR"', '제1장 제6장 제7장 제8장 영등할망 오늘이 가믄장아기 대별왕 소별왕 제주 신화 기록 바람과 바다의 여신')];
   return Promise.race([Promise.all(jobs).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 3000))]);
 }
 Promise.all([loadSprites(), loadFonts()])
