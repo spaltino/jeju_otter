@@ -4806,12 +4806,12 @@ function drawSelect(t) {
   if (keys['arrowleft']) charKey = 'sudal';
   if (keys['arrowright']) charKey = 'haedal';
 }
-// showStory: 캐릭터 선택 화면의 '지도로!'로 게임에 들어올 때는 항상 이야기 팝업을 띄우고,
-// 스테이지 클리어·게임오버 등에서 지도로 돌아올 때는 띄우지 않는다.
+// showStory: 맨 처음 게임을 시작할 때(!save.seenStory)에만 이야기 팝업을 자동으로 띄우고,
+// 한 번 본 뒤에는 캐릭터 변경·스테이지 클리어·게임오버 등에서 다시 띄우지 않는다.
 function gotoMap(showStory = false) {
   setScene('map');
   mapSel = maxOpenStage() - 1;
-  storyOpen = !!showStory; loadTaleStage(mapSel);
+  storyOpen = !!showStory && !save.seenStory; loadTaleStage(mapSel);
 }
 function islandPath() {
   ctx.beginPath();
