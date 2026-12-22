@@ -3696,7 +3696,7 @@ function meleeHit() {
 function releaseShield() {       // 수달: 방패를 던진다 (끝까지 날아갔다가 돌아온다)
   const P = G.P;
   const x = P.x + P.dir * 55;
-  G.shield = { x, y: P.y, z: P.z + 70, dir: P.dir, state: 'out', start: x, maxD: 400, hit: new Set(), spin: 0, t: 0, trail: [], knight: knightOn() };
+  G.shield = { x, y: P.y, z: P.z + 70, dir: P.dir, state: 'out', start: x, maxD: 400, hit: new Set(), spin: 0, t: 0, trail: [], knight: knightOn(), armor: has(3) };
   G.fx.push({ type: 'ring', x, y: P.y - P.z - 70, t: 0.25, col: '#bfefff', r: 14 });
   sfx('special');
 }
@@ -4021,8 +4021,10 @@ function drawPlay(t) {
   } });
   if (G.shield) { const sh = G.shield; ents.push({ y: sh.y, draw: () => {
     ell(sh.x, sh.y, 28, 8, 'rgba(0,0,0,0.25)');
-    const K = sh.knight && IMG['sudal_shieldK'] && IMG['sudal_shieldK'].width, im = K ? IMG['sudal_shieldK'] : IMG['sudal_shield']; if (!im || !im.width) return;
-    const cx0 = K ? 213 : 240, cy0 = K ? 258 : 225, sc = K ? 0.52 : 0.4;
+    const A = sh.armor && IMG['sudal_shieldA'] && IMG['sudal_shieldA'].width;
+    const K = A || (sh.knight && IMG['sudal_shieldK'] && IMG['sudal_shieldK'].width);
+    const im = A ? IMG['sudal_shieldA'] : K ? IMG['sudal_shieldK'] : IMG['sudal_shield']; if (!im || !im.width) return;
+    const cx0 = A ? 232 : K ? 213 : 240, cy0 = A ? 304 : K ? 258 : 225, sc = K ? 0.52 : 0.4;
     if (K) {                  // 기사의 방패: 은빛 광채
       const g = ctx.createRadialGradient(sh.x, sh.y - sh.z, 10, sh.x, sh.y - sh.z, 95); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(0.5, 'rgba(200,225,255,0.35)'); g.addColorStop(1, 'rgba(200,225,255,0)'); circ(sh.x, sh.y - sh.z, 95, g);
       if (Math.random() < 0.7) G.fx.push({ type: 'spark', x: sh.x + (Math.random() - 0.5) * 60, y: sh.y - sh.z + (Math.random() - 0.5) * 60, vx: (Math.random() - 0.5) * 100, vy: -60 - Math.random() * 80, t: 0.35, col: ['#ffffff', '#ffe27a', '#bfe0ff'][Math.floor(Math.random() * 3)] });
