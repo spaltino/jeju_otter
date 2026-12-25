@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>수달 & 해달의 제주 대작전</title>
+<title>수달 & 해달의 제주 신화 대모험</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Jua&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -4744,7 +4744,7 @@ function drawTitle(t) {
   ctx.restore();
   ctx.save(); ctx.translate(W / 2, 165); const sc = 1 + Math.sin(t * 2.5) * 0.02; ctx.scale(sc, sc);
   // 제목이 길어져도 캔버스 좌우로 잘리지 않도록 실제 글자 폭을 재서 크기를 맞춘다
-  const mainTitle = '제주 대작전';
+  const mainTitle = '제주 신화 대모험';
   let titleSize = 88, maxTitleW = W - 160;
   ctx.font = titleSize + 'px ' + TITLE_FONT;
   const titleW = ctx.measureText(mainTitle).width;
@@ -5872,7 +5872,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // 첫 화면이 시스템 폰트로 한 번 그려지지 않도록, 쓰는 글자가 들어간 견본으로 폰트를 미리 받아 둔다
-const FONT_SAMPLE = '제주 대작전 옷가게 꾸미기 전설 특전 응원 감사 코드 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
+const FONT_SAMPLE = '제주 신화 대모험 옷가게 꾸미기 전설 특전 응원 감사 코드 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
   '수달 전사 해달 마법사 1판 다음 판으로 지도 보기 캐릭터 바꾸기 처음으로 소리 끄기 켜기 제주의 신을 구하라! ' +
   '보너스 후원 리틀리 애월 협재 산방산 마라도 헤라 미다스 포세이돈 오늘이 가믄장아기 대별왕 소별왕 최남단 ' +
   'STAGE CLEAR! GAME OVER THE END TRUE 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
