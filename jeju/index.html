@@ -28,21 +28,14 @@
   .cm-title{margin:2px 0 8px;font-family:"Do Hyeon","Jua",sans-serif;font-size:26px;color:#2b1a06;font-weight:400;}
   .cm-desc{margin:0 0 14px;font-size:14.5px;line-height:1.5;color:#5a4122;}
   .cm-desc b{color:#c95e00;}
-  .cm-input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:3px solid #2b1a06;
-    background:#fff;font-family:"Do Hyeon","Jua",sans-serif;font-size:22px;text-align:center;color:#222;
-    letter-spacing:2px;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto;}
-  .cm-input:focus{border-color:#d97706;box-shadow:0 0 0 4px rgba(255,180,40,0.35);}
-  .cm-msg{min-height:22px;margin:9px 0 10px;font-size:14px;color:#c92a2a;}
-  .cm-msg.ok{color:#1d7a3c;font-size:15px;}
-  .cm-btn{width:100%;padding:12px 16px;border-radius:14px;border:3px solid #2b1a06;cursor:pointer;
-    font-family:"Do Hyeon","Jua",sans-serif;font-size:20px;color:#24190a;
-    background:linear-gradient(180deg,#ffe46b,#ffb822);box-shadow:0 4px 0 #2b1a06;transition:transform .08s;}
-  .cm-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2b1a06;}
-  .cm-sep{margin:13px 0 10px;font-size:12.5px;color:#7a6140;}
   .cm-link{display:block;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:3px solid #2b1a06;
     background:linear-gradient(180deg,#ff9a2e,#f06b12);color:#fff;text-decoration:none;
     font-family:"Do Hyeon","Jua",sans-serif;font-size:18px;box-shadow:0 4px 0 #2b1a06;}
   .cm-link:active{transform:translateY(2px);box-shadow:0 2px 0 #2b1a06;}
+  .cm-btn{display:block;width:100%;margin-top:12px;padding:10px 16px;border-radius:14px;border:3px solid #2b1a06;cursor:pointer;
+    font-family:"Do Hyeon","Jua",sans-serif;font-size:18px;color:#24190a;
+    background:linear-gradient(180deg,#fff6d6,#ffe08a);box-shadow:0 4px 0 #2b1a06;transition:transform .08s;}
+  .cm-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2b1a06;}
 </style>
 </head>
 <body>
@@ -50,14 +43,11 @@
 <div id="codeModal" role="dialog" aria-modal="true" aria-labelledby="cmTitle">
   <div class="cm-card">
     <button type="button" class="cm-close" id="cmClose" aria-label="닫기">✕</button>
-    <div class="cm-badge">👑 후원자 VIP 전설 특전</div>
-    <h2 class="cm-title" id="cmTitle">후원 감사 코드 입력</h2>
-    <p class="cm-desc">리틀리(litt.ly) 응원 후 받은 감사 코드를 입력하면<br><b>전설 풀세트(4종) + 500 귤 + 서쪽 보너스 6~8판</b>(5판 클리어 후)이 열려요!</p>
-    <input id="codeInput" class="cm-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="감사 코드를 입력해 주세요">
-    <div id="codeMsg" class="cm-msg"></div>
-    <button type="button" id="codeSubmit" class="cm-btn">✨ 코드 확인 &amp; 전설 특전 받기</button>
-    <div class="cm-sep">아직 감사 코드가 없으신가요?</div>
-    <a class="cm-link" id="cmSupportLink" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener noreferrer">🍊 리틀리에서 귤 한 박스 응원하기</a>
+    <div class="cm-badge">🍊 수달·해달 이야기</div>
+    <h2 class="cm-title" id="cmTitle">수달·해달 이야기 &amp; 응원</h2>
+    <p class="cm-desc">수달 &amp; 해달의 제주 신화 대모험은<br><b>보너스 6~8판과 황금 전설 코스튬 4종까지 전부 무료</b>로 즐길 수 있어요!<br>재미있게 즐기셨다면 수달·해달의 리틀리 페이지에도 놀러 와 주세요.</p>
+    <a class="cm-link" id="cmSupportLink" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener noreferrer">🍊 수달·해달 리틀리 페이지 놀러가기</a>
+    <button type="button" id="cmCloseBottom" class="cm-btn">닫기</button>
   </div>
 </div>
 <script>
@@ -97,17 +87,17 @@ function loadSave() {
 function writeSave() {
   try { localStorage.setItem('jejuOtterSave', JSON.stringify(save)); } catch (e) {}
 }
-let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} }, supporter: false, clearedAll: false, clearedBonus: false, bonusRewarded: false }, loadSave());
+let save = Object.assign({ unlocked: 1, seenStory: false, tangerines: 0, owned: [], outfits: { sudal: {}, haedal: {} }, clearedAll: false, clearedBonus: false, bonusRewarded: false }, loadSave());
 if (!Array.isArray(save.owned)) save.owned = [];
 if (!save.outfits || typeof save.outfits !== 'object') save.outfits = { sudal: {}, haedal: {} };
 if (!save.outfits.sudal) save.outfits.sudal = {};
 if (!save.outfits.haedal) save.outfits.haedal = {};
 if (typeof save.tangerines !== 'number' || isNaN(save.tangerines)) save.tangerines = 0;
-save.supporter = !!save.supporter;
 save.clearedAll = !!save.clearedAll;
 save.clearedBonus = !!save.clearedBonus;
 save.bonusRewarded = !!save.bonusRewarded;
-function bonusUnlocked() { return !!(save.clearedAll && save.supporter); }
+// 보너스 6~8판은 5판을 깨면 누구나 무료로 열린다
+function bonusUnlocked() { return !!save.clearedAll; }
 function maxOpenStage() {
   if (bonusUnlocked()) return Math.max(6, Math.min(save.unlocked, 8));
   return Math.min(save.unlocked, 5);
@@ -137,15 +127,15 @@ function bankScore() {
   writeSave();
 }
 
-// ================== 창작자 응원(리틀리) & 후원자 전설 특전 ==================
+// ================== 창작자 응원(리틀리) 안내 · 황금 전설 코스튬 무료 개방 ==================
+// litt.ly 링크는 순수 소개/응원용이며, 응원 여부와 게임 콘텐츠(보너스 6~8판·황금 전설 코스튬 4종)는 관계없이 모두 무료다.
 const SUPPORT_URL = 'https://litt.ly/xiao_otters';
 const IS_INAPP = /Instagram|KAKAOTALK|FBAN|FBAV|FB_IAB|Line|NAVER|DaumApps|wv\)/i.test(navigator.userAgent || '');
-const VIP_IDS = ['hat_vip_crown', 'face_vip_mask', 'back_vip_wings', 'aura_vip_galaxy'];
-const VIP_CODES = ['JEJUGYUL', '제주귤', 'XIAOOTTERS'];
-let codeModalOpen = false;
-const codeModalEl = document.getElementById('codeModal');
-const codeInputEl = document.getElementById('codeInput');
-const codeMsgEl = document.getElementById('codeMsg');
+const LEGEND_IDS = ['hat_vip_crown', 'face_vip_mask', 'back_vip_wings', 'aura_vip_galaxy'];
+// 황금 전설 코스튬 4종은 누구나 무료 — 처음부터 보유한 것으로 처리한다.
+LEGEND_IDS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); });
+let supportModalOpen = false;
+const supportModalEl = document.getElementById('codeModal');
 const cmSupportLinkEl = document.getElementById('cmSupportLink');
 if (IS_INAPP && cmSupportLinkEl) {
   cmSupportLinkEl.removeAttribute('target');
@@ -155,7 +145,7 @@ if (IS_INAPP && cmSupportLinkEl) {
 function openSupport() {
   writeSave();
   if (scene === 'shop') {
-    shopMsg = '리틀리 응원 페이지로 이동해요! 고마워요 🍊💛';
+    shopMsg = '리틀리 페이지로 이동해요! 고마워요 🍊💛';
     shopMsgT = 3.6;
   }
   if (IS_INAPP) {
@@ -170,91 +160,32 @@ function openSupport() {
       try { w.opener = null; } catch (e) {}
     }
   } catch (e) {}
-  if (!opened) window.location.href = SUPPORT_URL;
+  if (!opened) openSupportModal();
 }
-function equipVipFullSet(targetChar) {
+function equipLegendFullSet(targetChar) {
   const ck = targetChar || shopChar || charKey || 'sudal';
   const fit = save.outfits[ck] || (save.outfits[ck] = {});
   fit.head = 'hat_vip_crown';
   fit.face = 'face_vip_mask';
   fit.back = 'back_vip_wings';
   fit.aura = 'aura_vip_galaxy';
+  LEGEND_IDS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); });
   writeSave();
   shopDance = 2.0; shopConfetti = 2.4;
   shopMsg = '👑 황금 제주 신화 전설 풀세트 장착 완료!!'; shopMsgT = 3.8;
   sfx('clear');
 }
-function openCodeModal() {
-  codeModalOpen = true;
-  codeInputEl.value = '';
-  codeMsgEl.className = 'cm-msg';
-  codeMsgEl.textContent = save.supporter
-    ? (save.clearedAll
-        ? '이미 후원자 VIP 특전 + 서쪽 보너스 6~8판이 열려 있어요! 👑'
-        : '이미 후원자 VIP 특전이 열려 있어요! 5판을 깨면 보너스 6~8판도 짜잔 열려요 👑')
-    : '';
-  codeModalEl.classList.add('open');
-  setTimeout(() => { try { codeInputEl.focus(); } catch (e) {} }, 60);
+function openSupportModal() {
+  supportModalOpen = true;
+  supportModalEl.classList.add('open');
 }
-function closeCodeModal() {
-  codeModalOpen = false;
-  codeModalEl.classList.remove('open');
-  try { codeInputEl.blur(); } catch (e) {}
+function closeSupportModal() {
+  supportModalOpen = false;
+  supportModalEl.classList.remove('open');
 }
-function submitSupportCode() {
-  ensureAudio();
-  const norm = String(codeInputEl.value || '').trim().replace(/[\s\-_]/g, '').toUpperCase();
-  if (!norm) {
-    codeMsgEl.className = 'cm-msg';
-    codeMsgEl.textContent = '감사 코드를 입력해 주세요!';
-    sfx('hurt'); return;
-  }
-  if (!VIP_CODES.includes(norm)) {
-    codeMsgEl.className = 'cm-msg';
-    codeMsgEl.textContent = '코드가 일치하지 않아요. 리틀리 감사 메시지를 확인해 주세요!';
-    sfx('hurt'); return;
-  }
-  const firstTime = !save.supporter;
-  const fromMapOrEnding = (scene === 'map' || scene === 'ending');
-  VIP_IDS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); });
-  if (firstTime) {
-    save.supporter = true;
-    save.tangerines = (save.tangerines || 0) + 500;
-  }
-  if (save.clearedAll && save.unlocked < 6) save.unlocked = 6;
-  shopTab = 'vip';
-  equipVipFullSet(shopChar || charKey || 'sudal');
-  codeMsgEl.className = 'cm-msg ok';
-  codeMsgEl.textContent = firstTime
-    ? (save.clearedAll
-        ? '🎉 전설 풀세트 + 500 귤 + 서쪽 보너스 6~8판 해금 완료!!'
-        : '🎉 전설 풀세트 + 500 귤 해금! (5판 클리어 시 보너스 6~8판 개방!)')
-    : '👑 VIP 확인! 황금 제주 신화 전설 풀세트를 바로 입혀드렸어요!';
-  setTimeout(() => {
-    closeCodeModal();
-    if (fromMapOrEnding && save.clearedAll) {
-      gotoMap();
-      mapSel = 5;
-      loadTaleStage(5);
-      return;
-    }
-    if (scene !== 'shop') openShop(scene === 'ending' ? 'map' : scene);
-    shopTab = 'vip';
-    shopDance = 2.2; shopConfetti = 2.8;
-    shopMsg = firstTime
-      ? (save.clearedAll ? '🎉 전설 풀세트 + 500 귤 + 서쪽 6~8판 개방!! 👑🌅' : '🎉 후원 감사해요! 전설 풀세트 + 500 귤 도착! (5판 후 6~8판 개방) 👑')
-      : '👑 황금 제주 신화 전설 풀세트 장착 완료!';
-    shopMsgT = 4.5;
-  }, 1100);
-}
-document.getElementById('cmClose').addEventListener('click', closeCodeModal);
-document.getElementById('codeSubmit').addEventListener('click', submitSupportCode);
-codeModalEl.addEventListener('click', e => { if (e.target === codeModalEl) closeCodeModal(); });
-codeInputEl.addEventListener('keydown', e => {
-  e.stopPropagation();
-  if (e.key === 'Enter') { e.preventDefault(); submitSupportCode(); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); }
-});
+document.getElementById('cmClose').addEventListener('click', closeSupportModal);
+document.getElementById('cmCloseBottom').addEventListener('click', closeSupportModal);
+supportModalEl.addEventListener('click', e => { if (e.target === supportModalEl) closeSupportModal(); });
 
 // ================== 캐릭터 데이터 ==================
 const CHARS = {
@@ -313,7 +244,7 @@ const KINDS = {
   zhands:  { name: '좀비 손', hp: 55, spd: 0, dmg: 22, reach: 70, w: 90, shape: 'sprite', img: 'zhands', h: 100, col: '#8fa070', cool: 1, trap: 'pop' },
   piglet:  { name: '새끼 흑돼지', hp: 14, spd: 125, dmg: 8,  reach: 50, w: 44, shape: 'sprite', faceL: true, img: 'blackpig', h: 48, col: '#2b2b2b', cool: 1.0 },
   reaper:  { name: '저승 졸개',   hp: 46, spd: 85,  dmg: 12, reach: 78, w: 56, shape: 'reaper', col: '#2b2b3a', cool: 1.3 },
-  // 6~8판 후원자 보너스 스테이지 전용 적·함정·보스
+  // 6~8판 서쪽 보너스 스테이지 전용 적·함정·보스
   peacock:     { name: '공작 근위병', hp: 46, spd: 88, dmg: 10, reach: 70, w: 66, shape: 'sprite', faceL: true, img: 'peacock', h: 118, col: '#20c48a', cool: 2.0, ranged: 'feather', keep: 260 },
   jelly:       { name: '투명 해파리', hp: 60, spd: 0,  dmg: 20, reach: 72, w: 82, shape: 'sprite', img: 'jelly', h: 104, col: '#ff78e8', cool: 1, trap: 'pop' },
   hera:        { name: '남편 복수하러 온 맘카페 회장 헤라', hp: 90, spd: 95, dmg: 13, reach: 86, w: 94, shape: 'sprite', faceL: true, img: 'hera', h: 124, col: '#9a38d8', cool: 1.1 },
@@ -390,7 +321,7 @@ const STAGES = [
             '나는 염라왕의 차사, 죽은 이들의 영혼을 인도하는 강림이다.',
             '바람, 곡식, 생명, 설문대의 기운… 네 신의 힘이 있었기에 벼락거지가 된 제우스를 꺾었구나.',
             '이제 정말 끝이다. 제주의 다섯 신이 모두 돌아왔다!'] },
-  // ===== 6~8판 후원자 전용 서부 보너스 에피소드 =====
+  // ===== 6~8판 서쪽 보너스 에피소드 (5판 클리어 후 누구나 무료) =====
   { name: '애월·협재 노을 해안', bg: 'aewol', pos: [182, 182], bonus: true,
     trapKind: 'jelly', traps: [[560, 440], [1390, 405], [2310, 465], [3260, 425]], trapMark: 'peacockPool', trapMsg: '보라빛 물웅덩이에서 투명 해파리가 튀어나온다!', hint: '애월 모래 위 보라빛 물웅덩이를 밟지 마라! 전기 해파리가 숨어 있다',
     intro: '제우스가 털리고 도망치자 분노한 아내 헤라가 애월 바다에 강림했다! 사계절의 여신 오늘이를 구하라!',
@@ -423,7 +354,7 @@ const STAGES = [
     lines: ['세상의 끝 마라도까지 건너와 우리 형제를 구해 주었구나!',
             '태초에 두 개의 해와 달을 쏘아 세상을 바로잡았던 대별왕과 소별왕이다.',
             '포세이돈의 폭풍도 마침내 잠잠해졌고, 마라도에도 따뜻한 노을과 평화가 돌아왔다.',
-            '후원자 용사님, 수달과 해달과 함께한 제주 대장정을 완벽히 끝마쳤구나!'] }
+            '용사님, 수달과 해달과 함께한 제주 대장정을 완벽히 끝마쳤구나!'] }
 ];
 const STORY = [
   '여러분, 아름다운 제주도에는 무려 신이\n18,000이 넘는다는 것 아시나요?',
@@ -1176,7 +1107,7 @@ cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
-  if (codeModalOpen) { if (e.key === 'Escape') closeCodeModal(); return; }
+  if (supportModalOpen) { if (e.key === 'Escape') closeSupportModal(); return; }
   ensureAudio();
   const k = e.key.toLowerCase();
   if (keys[k]) return;
@@ -1190,7 +1121,7 @@ window.addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
 });
 window.addEventListener('keyup', e => {
-  if (codeModalOpen) return;
+  if (supportModalOpen) return;
   const k = e.key.toLowerCase(); keys[k] = false;
   if (k === 'j' || k === 'z') releaseBtn('A');
   if (k === 'k' || k === 'x') releaseBtn('B');
@@ -1556,7 +1487,7 @@ const SHOP_ITEMS = [
   { id: 'aura_gyul',     cat: 'aura', name: '미니 귤 팡팡',    price: 1100, desc: '꼬마 귤이 톡톡 튀어!' },
   { id: 'aura_camellia', cat: 'aura', name: '동백꽃 휘날림',   price: 1500, desc: '제주 동백꽃잎 살랑' },
   { id: 'aura_rainbow',  cat: 'aura', name: '무지개 방울',     price: 2000, desc: '알록달록 비눗방울!' },
-  // 후원자 전설 특전 (4종 풀세트)
+  // 황금 전설 코스튬 (4종 풀세트 — 누구나 무료)
   { id: 'hat_vip_crown',   cat: 'head', vip: true, price: 0, name: '황금 한라봉 제왕관',     desc: '보석·황금 한라봉 제왕 왕관!' },
   { id: 'face_vip_mask',   cat: 'face', vip: true, price: 0, name: '은하수 별빛 가면',       desc: '황금 날개와 별빛 우주 가면' },
   { id: 'back_vip_wings',  cat: 'back', vip: true, price: 0, name: '일만팔천 신의 광배 날개', desc: '황금 광배·무지개 날개·천의!' },
@@ -1876,7 +1807,7 @@ function drawCosPart(id, t, opts) {
       circ(bx - r * 0.3, by - r * 0.3, r * 0.25, 'rgba(255,255,255,0.85)');
     }
   }
-  // ===== 후원자 전설 특전 4종 풀세트 =====
+  // ===== 황금 전설 코스튬 4종 풀세트 =====
   else if (id === 'hat_vip_crown') {
     if (opts.icon) { ctx.scale(0.84, 0.84); ctx.translate(0, 12); }
     ctx.rotate(sw * 0.03);
@@ -2203,8 +2134,13 @@ function shopBuyOrEquip(it) {
   const owned = save.owned.includes(it.id);
   if (!owned) {
     if (it.vip) {
-      shopMsg = '리틀리 응원 감사 코드로 해금되는 전설 코스튬이에요! 👑'; shopMsgT = 3.2;
-      openCodeModal(); return;
+      // 황금 전설 코스튬은 누구나 무료로 바로 착용/보유할 수 있다
+      save.owned.push(it.id);
+      fit[it.cat] = it.id;
+      writeSave();
+      shopMsg = '👑 [' + it.name + '] 무료 장착!! ✨'; shopMsgT = 3.2;
+      shopDance = 1.25; shopConfetti = 1.4;
+      sfx('clear'); return;
     }
     if ((save.tangerines || 0) < it.price) {
       const need = it.price - (save.tangerines || 0);
@@ -2339,7 +2275,7 @@ function drawShop(t) {
   } else {
     const normItems = SHOP_ITEMS.filter(it => !it.vip);
     const ownedNorm = normItems.filter(it => save.owned.includes(it.id)).length;
-    txt('모은 아이템  ' + ownedNorm + ' / ' + normItems.length + (save.supporter ? '  + 👑 VIP' : ''), sx + sw / 2, sy + 372, 15, '#666', 'center', BODY_FONT);
+    txt('모은 아이템  ' + ownedNorm + ' / ' + normItems.length, sx + sw / 2, sy + 372, 15, '#666', 'center', BODY_FONT);
   }
 
   // 랜덤 코디 & 전부 벗기 버튼
@@ -2374,7 +2310,7 @@ function drawShop(t) {
   const catNames = { head: '머리', face: '얼굴', back: '등·날개', aura: '반짝이' };
 
   if (shopTab === 'vip') {
-    // ===== 👑 후원자 전설 특전 전용 쇼케이스 =====
+    // ===== 👑 황금 전설 코스튬 쇼케이스 (누구나 무료) =====
     const bx0 = rx + 16, by0 = ry + 62, bw0 = 544, bh0 = 70;
     const bg0 = ctx.createLinearGradient(bx0, by0, bx0 + bw0, by0 + bh0);
     bg0.addColorStop(0, '#1e1042'); bg0.addColorStop(0.55, '#4c1d88'); bg0.addColorStop(1, '#8c4b00');
@@ -2386,17 +2322,11 @@ function drawShop(t) {
     ctx.fillStyle = 'rgba(255,244,180,0.14)';
     ctx.beginPath(); ctx.moveTo(shX, by0); ctx.lineTo(shX + 44, by0); ctx.lineTo(shX + 16, by0 + bh0); ctx.lineTo(shX - 28, by0 + bh0); ctx.closePath(); ctx.fill();
     ctx.restore();
-    if (save.supporter) {
-      txt('👑 후원자 VIP · 황금 제주 신화 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
-      txt(bonusUnlocked()
-        ? '응원 감사해요! 전설 풀세트 + 서쪽 보너스 6~8판 개방 완료! 👑🌅'
-        : '응원 감사해요! 전설 풀세트 장착 & 5판 클리어 후 보너스 6~8판 개방! 🍊', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
-      button(bx0 + bw0 - 134, by0 + 14, 120, 42, '✨ 풀세트 장착', () => equipVipFullSet(shopChar), { bg: '#ffd43b', size: 16 });
-    } else {
-      txt('👑 후원자 전용 · 전설 풀세트 + 보너스 6~8판', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
-      txt('감사 코드 입력 시 전설 4종 + 500 귤 + 서쪽 보너스 6~8판(5판 후) 해금!', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
-      button(bx0 + bw0 - 126, by0 + 14, 112, 42, '🎁 코드 입력', openCodeModal, { bg: '#ffd43b', size: 16 });
-    }
+    txt('👑 황금 제주 신화 전설 풀세트', bx0 + 16, by0 + 24, 19, '#ffe885', 'left', TITLE_FONT);
+    txt(bonusUnlocked()
+      ? '누구나 무료! 전설 코스튬 4종 + 서쪽 보너스 6~8판 열림! 👑🌅'
+      : '누구나 무료! 전설 코스튬 4종을 마음껏 입혀 보세요! (5판 클리어 후 보너스 6~8판 개방) 🍊', bx0 + 16, by0 + 49, 13, '#f5e8ff', 'left', BODY_FONT);
+    button(bx0 + bw0 - 134, by0 + 14, 120, 42, '✨ 풀세트 장착', () => equipLegendFullSet(shopChar), { bg: '#ffd43b', size: 16 });
 
     // 전설 아이템 2×2 대형 쇼케이스 카드
     const vlist = SHOP_ITEMS.filter(it => it.vip);
@@ -2440,8 +2370,8 @@ function drawShop(t) {
         ctx.fillStyle = '#3ba85c'; rr(bx, by, bw, bh, 8); ctx.fill();
         txt('입히기', bx + bw / 2, by + bh / 2 + 1, 12, '#fff', 'center', TITLE_FONT);
       } else {
-        ctx.fillStyle = '#6d35d8'; rr(bx, by, bw, bh, 8); ctx.fill();
-        txt('🔒 코드해금', bx + bw / 2, by + bh / 2 + 1, 11.5, '#ffe885', 'center', TITLE_FONT);
+        ctx.fillStyle = '#ff9a1f'; rr(bx, by, bw, bh, 8); ctx.fill();
+        txt('무료 장착', bx + bw / 2, by + bh / 2 + 1, 11.5, '#fff', 'center', TITLE_FONT);
       }
       uiButtons.push({ x: cx, y: cy, w: cw, h: ch, fn: () => shopBuyOrEquip(it) });
     });
@@ -2488,10 +2418,10 @@ function drawShop(t) {
     });
   }
 
-  // 하단 바: 🍊 리틀리 응원 + 🎁 감사 코드 + 다음 판/모험 버튼
-  button(rx + 14, ry + rh - 54, 196, 44, '🍊 귤 한 박스 응원', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 17 });
-  button(rx + 218, ry + rh - 54, 148, 44, save.supporter ? '👑 VIP 특전' : '🎁 감사 코드', openCodeModal, {
-    bg: save.supporter ? '#ffe066' : '#7a3fe0', fg: save.supporter ? '#2b1604' : '#fff', size: 17
+  // 하단 바: 🍊 창작자 응원 페이지 + 💛 수달·해달 이야기 + 다음 판/모험 버튼
+  button(rx + 14, ry + rh - 54, 196, 44, '🍊 창작자 응원 페이지', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 15.5 });
+  button(rx + 218, ry + rh - 54, 148, 44, '💛 수달·해달 이야기', openSupportModal, {
+    bg: '#7a3fe0', fg: '#fff', size: 15.5
   });
   const goLabel = shopFrom === 'clear' ? '다음 판으로! ▶' : '모험하러 가기 ▶';
   button(rx + 374, ry + rh - 54, 188, 44, goLabel, () => {
@@ -4694,7 +4624,7 @@ function stageClear() { bankScore();
     save.unlocked = Math.max(save.unlocked, Math.min(5, G.st + 2));
   } else if (G.st === 4) {
     save.clearedAll = true;
-    save.unlocked = Math.max(save.unlocked, save.supporter ? 6 : 5);
+    save.unlocked = Math.max(save.unlocked, 6);
   } else if (G.st === 5 || G.st === 6) {
     save.unlocked = Math.max(save.unlocked, Math.min(8, G.st + 2));
   } else if (G.st === 7) {
@@ -4841,7 +4771,7 @@ function drawMap(t) {
   ell(300, 182, 18, 5, '#5ab8c4');
 
   if (bUnlocked) {
-    // 최남단 마라도 섬 + 작은 흰 등대 (후원 + 5판 클리어 해금 시 출현)
+    // 최남단 마라도 섬 + 작은 흰 등대 (5판 클리어로 보너스 6~8판이 열리면 출현)
     const [mx, my] = STAGES[7].pos;
     ell(mx, my, 46 + Math.sin(t * 2.4) * 3, 25 + Math.sin(t * 2.4) * 1.5, 'rgba(255,255,255,0.24)');
     ell(mx, my + 6, 38, 19, 'rgba(0,0,0,0.28)');
@@ -4859,12 +4789,12 @@ function drawMap(t) {
   txt('N', 40, 40, 20, '#fff', 'center', TITLE_FONT); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(40, 52); ctx.lineTo(34, 70); ctx.lineTo(46, 70); ctx.fill();
 
   if (bUnlocked) {
-    // 후원자 서쪽 보너스 개방 배지
+    // 서쪽 보너스 개방 배지
     ctx.save();
     ctx.fillStyle = 'rgba(66,28,118,0.92)';
     rr(72, 16, 258, 32, 16); ctx.fill();
     ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2; ctx.stroke();
-    txt('👑 후원자 서쪽 보너스 6~8판 개방!', 201, 33, 13.5, '#ffe885', 'center', TITLE_FONT);
+    txt('🌅 서쪽 보너스 6~8판 개방!', 201, 33, 13.5, '#ffe885', 'center', TITLE_FONT);
     ctx.restore();
     uiButtons.push({ x: 72, y: 16, w: 258, h: 32, fn: () => { mapSel = Math.max(5, maxOpenStage() - 1); loadTaleStage(mapSel); } });
   }
@@ -5066,7 +4996,7 @@ function drawTrueEnding(t) {
   txt('제주 일만팔천 신의 진정한 평화!', W / 2, 44, 42, '#ffe885', 'center', TITLE_FONT, '#241242', 9);
   ctx.fillStyle = 'rgba(28,16,52,0.72)'; rr(W / 2 - 295, 72, 590, 34, 17); ctx.fill();
   ctx.strokeStyle = 'rgba(255,212,59,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
-  const sub = '여덟 신과 함께한 마라도 대장정 완수!' + (G && G.bonusClearGold ? '  ·  클리어 보너스 +1,000 🍊!' : '  ·  👑 VIP TRUE ENDING');
+  const sub = '여덟 신과 함께한 마라도 대장정 완수!' + (G && G.bonusClearGold ? '  ·  클리어 보너스 +1,000 🍊!' : '  ·  👑 TRUE ENDING');
   txt(sub, W / 2, 89, 18, '#fff4cc', 'center', BODY_FONT);
 
   if (sceneT > 4.6) {
@@ -5130,7 +5060,7 @@ function drawEnding(t) {
     button(18, 14, 132, 46, '👗 옷가게', () => openShop('map'), { bg: '#ffe3f0', size: 19 });
     button(W - 180, 14, 160, 46, '처음으로', () => setScene('title'), { size: 20 });
     keyConfirm = () => {
-      if (sceneT > 1.0 && save.supporter) { gotoMap(); mapSel = 5; loadTaleStage(5); }
+      if (sceneT > 1.0) { gotoMap(); mapSel = 5; loadTaleStage(5); }
       else if (sceneT > 1.5) setScene('title');
     };
   } else {
@@ -5160,13 +5090,13 @@ const CREDITS = [
   ['THE END', 32, '#ffd43b', TITLE_FONT, 0]
 ];
 const TRUE_CREDITS = [
-  ['👑 후원자 VIP 특별 감사 엔딩 👑', 27, '#ffe885', TITLE_FONT, 42],
+  ['👑 여덟 신의 축복 · 특별 엔딩 👑', 27, '#ffe885', TITLE_FONT, 42],
   ['수달 & 해달과 함께 제주 동쪽 끝 함덕에서', 20, '#fff', BODY_FONT, 30],
   ['최남단 마라도까지 여덟 신을 모두 구해 주셔서 감사합니다!', 20, '#fff', BODY_FONT, 44],
   ['[여덟 제주 신의 축복]', 22, '#ffd43b', TITLE_FONT, 32],
   ['영등할망 · 자청비 · 삼승할망 · 설문대할망 · 강림차사', 18, '#e8f1ff', BODY_FONT, 28],
   ['오늘이 · 가믄장아기 · 대별왕 & 소별왕', 18, '#ffe89c', BODY_FONT, 40],
-  ['소중한 후원으로 수달·해달의 제주 이야기가 계속 이어집니다 🍊', 19, '#ffdca0', BODY_FONT, 42],
+  ['수달·해달의 제주 이야기는 계속됩니다 🍊', 19, '#ffdca0', BODY_FONT, 42],
   ['TRUE END', 38, '#ffd43b', TITLE_FONT, 0]
 ];
 function drawTrueCredits(ct) {
@@ -5189,41 +5119,26 @@ function drawCredits(ct) {
   const rows = [];
   CREDITS.forEach(c => { if (c[5]) { const ls = tlWrap(c[0], 740, c[1]); ls.forEach((l, i) => rows.push([l, c[1], c[2], c[3], i === ls.length - 1 ? c[4] + 6 : c[4]])); } else rows.push(c); });
   let total = 0; rows.forEach(r => total += r[4]);
-  // 헤더(y=84)와 하단 후원 카드(y=358) 사이에 처음부터 고정 배치
+  // 헤더(y=84)와 하단 보너스 카드(y=358) 사이에 처음부터 고정 배치
   let y = Math.max(108, Math.round(92 + (254 - total) / 2));
   ctx.save(); ctx.globalAlpha = a;
   rows.forEach(r => { txt(r[0], W / 2, y, r[1], r[2], 'center', r[3], 'rgba(0,0,0,0.6)', 4); y += r[4]; });
 
-  // 5판 엔딩 하단: 처음부터 바로 보이는 보너스 에피소드 & 창작자 후원 카드
+  // 5판 엔딩 하단: 처음부터 바로 보이는 보너스 6~8판 무료 개방 & 창작자 소개 카드
   const pulse = 1 + Math.sin(ct * 4.5) * 0.015;
-  if (save.supporter) {
-    // (1) 이미 후원 코드를 등록한 용사님 → 보너스 6~8판 즉시 출격 안내
-    const bg = ctx.createLinearGradient(88, 358, 872, 524);
-    bg.addColorStop(0, 'rgba(42,18,86,0.95)'); bg.addColorStop(0.5, 'rgba(92,36,142,0.95)'); bg.addColorStop(1, 'rgba(148,78,10,0.95)');
-    ctx.fillStyle = bg; rr(88, 358, 784, 166, 20); ctx.fill();
-    ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3; ctx.stroke();
-    txt('🎉 짜잔! 후원자 전용 서쪽 보너스 6~8판이 열렸어요! 👑', W / 2, 386, 21, '#ffe885', 'center', TITLE_FONT, 'rgba(0,0,0,0.65)', 4);
-    txt('애월 헤라 · 산방산 미다스 · 세상의 끝 마라도 포세이돈이 기다리고 있어요!', W / 2, 412, 14.5, '#fff3cc', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
-    const bw = 430, bh = 50, bx = W / 2 - bw / 2, by = 430;
-    ctx.save();
-    ctx.translate(W / 2, by + bh / 2); ctx.scale(pulse, pulse); ctx.translate(-W / 2, -(by + bh / 2));
-    button(bx, by, bw, bh, '🌅 서쪽 보너스 6~8판 출격하기! ▶', () => { gotoMap(); mapSel = 5; loadTaleStage(5); }, { bg: '#ffd43b', fg: '#211204', size: 22 });
-    ctx.restore();
-    txt('💛 보내주신 따뜻한 응원이 수달·해달의 다음 이야기와 더 많은 창작에 큰 힘이 됩니다', W / 2, 502, 14, '#ffd98a', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
-  } else {
-    // (2) 아직 후원을 안 한 플레이어 → 후원 메리트 + 창작 응원 메시지 + 버튼 즉시 노출
+  {
     const bg = ctx.createLinearGradient(76, 358, 884, 524);
     bg.addColorStop(0, 'rgba(22,18,48,0.95)'); bg.addColorStop(1, 'rgba(72,28,96,0.95)');
     ctx.fillStyle = bg; rr(76, 358, 808, 166, 20); ctx.fill();
     ctx.strokeStyle = 'rgba(255,212,59,0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-    txt('🌅 여기서 끝이 아니에요! 제주 서쪽 바다에 보너스 6~8판이 숨어 있어요!', W / 2, 384, 19.5, '#ffe885', 'center', TITLE_FONT, 'rgba(0,0,0,0.65)', 4);
-    txt('👑 후원 특전: 보너스 6~8판(헤라·미다스·포세이돈) + 황금 전설 풀세트 4종 + 500 귤 즉시 해금!', W / 2, 408, 13.5, '#fff4cc', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    txt('🌅 여기서 끝이 아니에요! 제주 서쪽 바다에 보너스 6~8판이 열렸어요!', W / 2, 384, 19.5, '#ffe885', 'center', TITLE_FONT, 'rgba(0,0,0,0.65)', 4);
+    txt('헤라·미다스·포세이돈을 구하러 떠나요 (전부 무료!)', W / 2, 408, 14.5, '#fff4cc', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
     ctx.save();
     ctx.translate(326, 451); ctx.scale(pulse, pulse); ctx.translate(-326, -451);
-    button(104, 426, 444, 50, '🍊 응원하고 보너스 6~8판 + 전설 풀세트 열기', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 19 });
+    button(104, 426, 444, 50, '🌅 보너스 6~8판 도전하기! ▶', () => { gotoMap(); mapSel = 5; loadTaleStage(5); }, { bg: '#ffd43b', fg: '#211204', size: 22 });
     ctx.restore();
-    button(564, 426, 292, 50, '🎁 감사 코드 입력', openCodeModal, { bg: '#7a3fe0', fg: '#fff', size: 19.5 });
-    txt('💛 보내주신 따뜻한 응원은 수달·해달의 다음 이야기와 더 많은 창작에 큰 힘이 됩니다', W / 2, 500, 14, '#ffd98a', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
+    button(564, 426, 292, 50, '🍊 창작자 응원', openSupport, { bg: '#ff8a1f', fg: '#fff', size: 19 });
+    txt('💛 게임은 전부 무료! 재미있게 즐기셨다면 수달·해달 리틀리 페이지에 놀러 와 주세요', W / 2, 500, 14, '#ffd98a', 'center', BODY_FONT, 'rgba(0,0,0,0.55)', 3);
   }
   ctx.restore();
 }
@@ -5872,9 +5787,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // 첫 화면이 시스템 폰트로 한 번 그려지지 않도록, 쓰는 글자가 들어간 견본으로 폰트를 미리 받아 둔다
-const FONT_SAMPLE = '제주 신화 대모험 옷가게 꾸미기 전설 특전 응원 감사 코드 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
+const FONT_SAMPLE = '제주 신화 대모험 옷가게 꾸미기 황금 전설 코스튬 응원 이야기 페이지 황금 한라봉 제왕관 누구로 싸울까? 이야기의 시작 알겠습니다! 출격! 지도로! · 함덕 해변 ' +
   '수달 전사 해달 마법사 1판 다음 판으로 지도 보기 캐릭터 바꾸기 처음으로 소리 끄기 켜기 제주의 신을 구하라! ' +
-  '보너스 후원 리틀리 애월 협재 산방산 마라도 헤라 미다스 포세이돈 오늘이 가믄장아기 대별왕 소별왕 최남단 ' +
+  '보너스 서쪽 리틀리 페이지 애월 협재 산방산 마라도 헤라 미다스 포세이돈 오늘이 가믄장아기 대별왕 소별왕 최남단 ' +
   'STAGE CLEAR! GAME OVER THE END TRUE 가나다라마바사아자차카타파하 짜 짝 까 께';  // 쌍자음 견본 포함
 function loadFonts() {
   if (!document.fonts) return Promise.resolve();
